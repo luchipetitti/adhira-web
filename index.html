@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ADHIRA · Sahumerios y Aromas</title>
+  <meta name="description" content="Sahumerios, cascadas de humo, lámparas de sal, figuras con intención y aromas para tu casa. Hacé tu pedido online.">
+  <meta name="theme-color" content="#3F4F3A">
+  <link rel="icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Pantalla de carga: la hoja se dibuja, sube el humo y aparece el logo -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="humo loader-humo">
+      <svg viewBox="-30 -170 60 175"><path d="M0 0 C -14 -22, 16 -36, 3 -60 S -12 -98, 10 -122 S 20 -150, 6 -166"/></svg>
+      <svg viewBox="-30 -170 60 175"><path d="M0 0 C 14 -22, -16 -36, -3 -60 S 12 -98, -10 -122 S -20 -150, -6 -166"/></svg>
+      <svg viewBox="-30 -170 60 175"><path d="M0 0 C -10 -30, 18 -44, 2 -70 S -16 -110, 8 -140 S 14 -158, 4 -168"/></svg>
+    </div>
+    <img src="img/logo.png" alt="" class="loader-logo">
+  </div>
+
+  <!-- Símbolos reutilizables -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <!-- Hoja con humo (isotipo del logo nuevo) -->
+    <symbol id="hoja" viewBox="0 0 100 140">
+      <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M62 112 C 50 94, 80 78, 66 56 S 54 22, 76 4"/>
+        <path d="M76 4 C 64 22, 64 38, 76 58 S 70 96, 62 112"/>
+        <path d="M44 138 C 46 126, 56 118, 82 120"/>
+        <path d="M44 136 C 30 128, 14 104, 18 78 C 36 88, 48 106, 44 136 Z"/>
+        <path d="M43 130 C 34 116, 28 100, 22 86"/>
+        <path d="M44 132 C 30 132, 18 126, 10 114 C 26 110, 38 118, 44 132 Z"/>
+      </g>
+    </symbol>
+    <symbol id="i-bolsa" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Zm4 0V6.5a3 3 0 0 1 6 0V8"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></g></symbol>
+    <symbol id="i-ia" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l1.6 4.6 4.6 1.6-4.6 1.6L12 15l-1.6-4.7L5.8 8.7l4.6-1.6L12 2.5Zm6.5 11 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2ZM6 15l.6 1.6 1.6.6-1.6.6L6 19.4l-.6-1.6-1.6-.6 1.6-.6L6 15Z"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-wp" viewBox="0 0 32 32"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.2 1.3 3.4c.2.2 2.3 3.5 5.6 4.9 2.1.9 2.9 1 4 .8.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4Z"/></symbol>
+    <symbol id="i-ig" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></g></symbol>
+  </svg>
+
+  <div class="progreso" id="progreso"></div>
+
+  <!-- ============ ENCABEZADO ============ -->
+  <header class="header" id="header">
+    <div class="header-fila">
+      <button class="btn-icono" id="abrirMenu" aria-label="Abrir menú" aria-controls="menuLateral" aria-expanded="false">
+        <svg><use href="#i-menu"/></svg>
+      </button>
+
+      <a href="#inicio" class="logo" aria-label="ADHIRA, ir al inicio">
+        <!-- Logo nuevo (img/logo.png). Si falta el archivo, se muestra la versión en texto. -->
+        <span class="logo-humo" aria-hidden="true"></span>
+        <img src="img/logo.png" alt="Adhira · Sahumerios & Aromas" class="logo-img" onerror="this.remove()">
+        <span class="logo-alt">
+          <svg class="logo-loto"><use href="#hoja"/></svg>
+          <span class="logo-txt">ADHIRA<small>Sahumerios y aromas</small></span>
+        </span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Secciones">
+        <a href="#catalogo">Catálogo</a>
+        <a href="#regalos">Regalos</a>
+        <a href="#rituales">Rituales</a>
+        <a href="#luna">Luna</a>
+        <a href="#preguntas">Ayuda</a>
+      </nav>
+
+      <button class="btn-pedido" id="abrirPedido" aria-label="Ver mi pedido" aria-controls="panelPedido">
+        <svg><use href="#i-bolsa"/></svg>
+        <span class="btn-pedido-txt">Mi pedido</span>
+        <span class="contador" id="contador">0</span>
+      </button>
+    </div>
+
+    <!-- Buscador siempre visible, con IA -->
+    <div class="buscador-wrap">
+      <form class="buscador" id="buscador" role="search" autocomplete="off">
+        <svg class="buscador-lupa"><use href="#i-buscar"/></svg>
+        <input id="q" type="search" placeholder="Buscá o preguntale a la IA: “un regalo para calmar”" aria-label="Buscar productos o preguntar al asistente">
+        <button type="button" class="btn-ia" id="btnIA" aria-label="Preguntarle al asistente con IA">
+          <svg><use href="#i-ia"/></svg><span>Preguntar a la IA</span>
+        </button>
+      </form>
+      <div class="sugerencias" id="sugerencias" role="listbox" hidden></div>
+    </div>
+  </header>
+
+  <!-- ============ MENÚ LATERAL DESLIZANTE ============ -->
+  <div class="velo" id="velo" hidden></div>
+  <aside class="lateral lateral-izq" id="menuLateral" aria-label="Menú" aria-hidden="true">
+    <div class="lateral-cab">
+      <span class="lateral-marca"><svg><use href="#hoja"/></svg> ADHIRA</span>
+      <button class="btn-icono" data-cerrar aria-label="Cerrar menú"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <p class="lateral-ante">Explorá</p>
+    <nav class="lateral-nav" id="lateralNav">
+      <a href="#inicio">Inicio <svg><use href="#i-flecha"/></svg></a>
+      <a href="#catalogo">Todo el catálogo <svg><use href="#i-flecha"/></svg></a>
+      <!-- las categorías se cargan desde script.js -->
+    </nav>
+    <p class="lateral-ante">Inspiración</p>
+    <nav class="lateral-nav">
+      <a href="#regalos">Regalos con intención <svg><use href="#i-flecha"/></svg></a>
+      <a href="#rituales">Rituales paso a paso <svg><use href="#i-flecha"/></svg></a>
+      <a href="#luna">Calendario lunar <svg><use href="#i-flecha"/></svg></a>
+      <a href="#comunidad">#MiRitualAdhira <svg><use href="#i-flecha"/></svg></a>
+      <a href="#preguntas">Preguntas frecuentes <svg><use href="#i-flecha"/></svg></a>
+    </nav>
+    <div class="lateral-pie">
+      <button class="btn btn-claro btn-ancho" data-abrir-ia><svg><use href="#i-ia"/></svg> Hablar con la IA</button>
+      <a class="btn btn-wp btn-ancho" data-wp href="#"><svg><use href="#i-wp"/></svg> Escribinos</a>
+      <a class="lateral-ig" href="https://instagram.com/adhirasahumerios" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg> @adhirasahumerios</a>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="inicio">
+      <div class="niebla" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="hero-texto">
+        <p class="ante revelar">Rituales para tu casa</p>
+        <h1 class="titulo hero-titulo revelar">Sahumerios <em>y aromas</em></h1>
+        <p class="texto hero-bajada revelar">Cascadas de humo, lámparas de sal, figuras con intención y aromas que acompañan cada momento del día. Elegí, armá tu pedido y te lo preparamos.</p>
+        <div class="hero-acciones revelar">
+          <a href="#catalogo" class="btn btn-oscuro">Ver catálogo</a>
+          <button class="btn btn-claro" data-abrir-ia><svg><use href="#i-ia"/></svg> ¿Qué va con vos?</button>
+        </div>
+        <ul class="hero-datos revelar">
+          <li><b data-contar="35">0</b><span>productos</span></li>
+          <li><b data-contar="7">0</b><span>categorías</span></li>
+          <li><b>24/7</b><span>pedidos online</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="humo">
+          <svg viewBox="-30 -170 60 175"><path d="M0 0 C -14 -22, 16 -36, 3 -60 S -12 -98, 10 -122 S 20 -150, 6 -166"/></svg>
+          <svg viewBox="-30 -170 60 175"><path d="M0 0 C 14 -22, -16 -36, -3 -60 S 12 -98, -10 -122 S -20 -150, -6 -166"/></svg>
+          <svg viewBox="-30 -170 60 175"><path d="M0 0 C -10 -30, 18 -44, 2 -70 S -16 -110, 8 -140 S 14 -158, 4 -168"/></svg>
+        </div>
+        <div class="hero-arco arco a1" data-parallax="0.06" data-humo="3"><img src="img/ADHIRA_0029.jpg" alt=""></div>
+        <div class="hero-arco arco a2" data-parallax="-0.04" data-humo="1"><img src="img/ADHIRA_0045.jpg" alt=""></div>
+        <div class="hero-arco arco a3" data-parallax="0.09" data-humo="1"><img src="img/ADHIRA_0040.jpg" alt=""></div>
+        <svg class="hero-loto flota"><use href="#hoja"/></svg>
+      </div>
+    </section>
+
+    <!-- Cinta en movimiento -->
+    <div class="cinta" aria-hidden="true">
+      <div class="cinta-pista">
+        <span>Sahumerios</span><i></i><span>Cascadas de humo</span><i></i><span>Lámparas de sal</span><i></i><span>Ganesha</span><i></i><span>Buda</span><i></i><span>Lámparas turcas</span><i></i><span>Home spray</span><i></i><span>Difusores</span><i></i>
+        <span>Sahumerios</span><i></i><span>Cascadas de humo</span><i></i><span>Lámparas de sal</span><i></i><span>Ganesha</span><i></i><span>Buda</span><i></i><span>Lámparas turcas</span><i></i><span>Home spray</span><i></i><span>Difusores</span><i></i>
+      </div>
+    </div>
+
+    <!-- ============ CATEGORÍAS (deslizables) ============ -->
+    <section class="seccion" id="categorias">
+      <div class="seccion-cab revelar">
+        <p class="ante">Encontrá lo tuyo</p>
+        <h2 class="titulo">Nuestras <em>categorías</em></h2>
+      </div>
+      <div class="carrusel" data-carrusel>
+        <button class="carrusel-btn prev" aria-label="Anterior"><svg><use href="#i-flecha"/></svg></button>
+        <div class="carrusel-pista categorias" id="categoriasPista"></div>
+        <button class="carrusel-btn next" aria-label="Siguiente"><svg><use href="#i-flecha"/></svg></button>
+      </div>
+    </section>
+
+    <!-- ============ MÁS ELEGIDOS (deslizables) ============ -->
+    <section class="seccion seccion-lino" id="destacados">
+      <div class="seccion-cab revelar">
+        <p class="ante">Los más elegidos</p>
+        <h2 class="titulo">Favoritos <em>de la casa</em></h2>
+      </div>
+      <div class="carrusel" data-carrusel>
+        <button class="carrusel-btn prev" aria-label="Anterior"><svg><use href="#i-flecha"/></svg></button>
+        <div class="carrusel-pista productos-fila" id="destacadosPista"></div>
+        <button class="carrusel-btn next" aria-label="Siguiente"><svg><use href="#i-flecha"/></svg></button>
+      </div>
+    </section>
+
+    <!-- ============ CATÁLOGO ============ -->
+    <section class="seccion" id="catalogo">
+      <div class="seccion-cab revelar">
+        <p class="ante">Catálogo completo</p>
+        <h2 class="titulo">Elegí y <em>armá tu pedido</em></h2>
+        <p class="texto">Sumá lo que te guste. Al final nos mandás el pedido por WhatsApp y te confirmamos precio, stock y envío.</p>
+      </div>
+      <div class="filtros" id="filtros" role="tablist" aria-label="Filtrar por categoría"></div>
+      <p class="resultado-info" id="resultadoInfo" aria-live="polite"></p>
+      <div class="grilla" id="grilla"></div>
+      <div class="sin-resultados" id="sinResultados" hidden>
+        <svg><use href="#hoja"/></svg>
+        <p>No encontramos eso en el catálogo.</p>
+        <button class="btn btn-oscuro" data-abrir-ia><svg><use href="#i-ia"/></svg> Preguntarle a la IA</button>
+      </div>
+    </section>
+
+    <!-- ============ REGALOS CON INTENCIÓN ============ -->
+    <section class="seccion seccion-bosque" id="regalos">
+      <div class="niebla niebla-clara" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="seccion-cab revelar">
+        <p class="ante ante-claro">Guía de regalos</p>
+        <h2 class="titulo titulo-claro">Regalos <em>con intención</em></h2>
+        <p class="texto texto-claro">Cada figura tiene su significado. Deslizá y encontrá la indicada.</p>
+      </div>
+      <div class="carrusel" data-carrusel>
+        <button class="carrusel-btn prev" aria-label="Anterior"><svg><use href="#i-flecha"/></svg></button>
+        <div class="carrusel-pista regalos" id="regalosPista"></div>
+        <button class="carrusel-btn next" aria-label="Siguiente"><svg><use href="#i-flecha"/></svg></button>
+      </div>
+    </section>
+
+    <!-- ============ RITUALES ============ -->
+    <section class="seccion" id="rituales">
+      <div class="seccion-cab revelar">
+        <p class="ante">Paso a paso</p>
+        <h2 class="titulo">Rituales <em>para cada momento</em></h2>
+      </div>
+      <div class="pestanas" role="tablist" id="ritualesTabs"></div>
+      <div class="ritual" id="ritualPanel"></div>
+    </section>
+
+    <!-- ============ LUNA ============ -->
+    <section class="seccion seccion-lino" id="luna">
+      <div class="luna-grid">
+        <div class="luna-visual revelar" aria-hidden="true" data-humo="1">
+          <div class="luna-astro"></div>
+          <div class="luna-orbita"></div>
+        </div>
+        <div class="revelar">
+          <p class="ante">Calendario lunar · diciembre</p>
+          <h2 class="titulo">Rituales <em>con la luna</em></h2>
+          <ul class="luna-lista" id="lunaLista"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMUNIDAD ============ -->
+    <section class="seccion" id="comunidad">
+      <div class="comunidad revelar">
+        <div class="arco comunidad-foto" data-humo="2"><img src="img/ADHIRA_0073.jpg" alt="Lámpara de cerámica calada encendida" loading="lazy"></div>
+        <div>
+          <span class="chip">Desafío</span>
+          <h2 class="titulo">#MiRitual<em>Adhira</em></h2>
+          <p class="texto">Subí una foto de tu rincón con un producto ADHIRA, etiquetanos y participá por un kit. Republicamos los más lindos en nuestras historias.</p>
+          <a class="btn btn-oscuro" href="https://instagram.com/adhirasahumerios" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg> Seguinos en Instagram</a>
+        </div>
+      </div>
+      <div class="carrusel galeria-wrap" data-carrusel>
+        <div class="carrusel-pista galeria" id="galeria"></div>
+      </div>
+    </section>
+
+    <!-- ============ PREGUNTAS ============ -->
+    <section class="seccion seccion-lino" id="preguntas">
+      <div class="seccion-cab revelar">
+        <p class="ante">Te ayudamos</p>
+        <h2 class="titulo">Preguntas <em>frecuentes</em></h2>
+      </div>
+      <div class="faq" id="faq"></div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="pie-logo" data-humo="2"><img src="img/logo.png" alt="Adhira · Sahumerios & Aromas" loading="lazy"></div>
+    <div class="pie-links">
+      <a href="https://instagram.com/adhirasahumerios" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg> @adhirasahumerios</a>
+      <a href="#" data-wp><svg><use href="#i-wp"/></svg> WhatsApp</a>
+    </div>
+    <p class="pie-legal">© <span id="anio"></span> ADHIRA · Hecho con calma</p>
+  </footer>
+
+  <!-- ============ PANEL DEL PEDIDO (deslizante) ============ -->
+  <aside class="lateral lateral-der" id="panelPedido" aria-label="Mi pedido" aria-hidden="true">
+    <div class="lateral-cab">
+      <h3 class="titulo panel-titulo">Mi <em>pedido</em></h3>
+      <button class="btn-icono" data-cerrar aria-label="Cerrar pedido"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="pedido-lista" id="pedidoLista"></div>
+    <div class="pedido-vacio" id="pedidoVacio">
+      <svg><use href="#i-bolsa"/></svg>
+      <p>Tu pedido está vacío.</p>
+      <a href="#catalogo" class="btn btn-oscuro" data-cerrar>Ver catálogo</a>
+    </div>
+    <form class="pedido-form" id="pedidoForm" hidden>
+      <label>Tu nombre<input name="nombre" required placeholder="¿Cómo te llamás?" autocomplete="name"></label>
+      <label>Localidad<input name="zona" placeholder="Barrio o ciudad" autocomplete="address-level2"></label>
+      <fieldset class="entrega">
+        <legend>Entrega</legend>
+        <label class="opcion"><input type="radio" name="entrega" value="Envío a domicilio" checked><span>Envío</span></label>
+        <label class="opcion"><input type="radio" name="entrega" value="Retiro" ><span>Retiro</span></label>
+      </fieldset>
+      <label>Nota (opcional)<textarea name="nota" rows="2" placeholder="Es para regalo, tamaño, color…"></textarea></label>
+      <p class="pedido-aviso">Te confirmamos precio, stock y costo de envío por WhatsApp.</p>
+      <button class="btn btn-wp btn-ancho btn-grande" type="submit"><svg><use href="#i-wp"/></svg> Enviar pedido por WhatsApp</button>
+      <button class="btn-texto" type="button" id="vaciarPedido">Vaciar pedido</button>
+    </form>
+  </aside>
+
+  <!-- ============ FICHA DE PRODUCTO ============ -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+    <div class="modal-caja" id="modalCaja">
+      <span class="modal-asa" aria-hidden="true"></span>
+      <button class="btn-icono modal-cerrar" data-cerrar aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>
+      <div class="modal-cuerpo" id="modalCuerpo"></div>
+    </div>
+  </div>
+
+  <!-- ============ ASISTENTE CON IA ============ -->
+  <aside class="ia" id="ia" aria-label="Asistente ADHIRA" aria-hidden="true">
+    <div class="ia-cab">
+      <span class="ia-avatar"><svg><use href="#hoja"/></svg></span>
+      <div><b>Asistente ADHIRA</b><small><i class="punto"></i> Te ayudo a elegir</small></div>
+      <button class="btn-icono" data-cerrar aria-label="Cerrar asistente"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="ia-mensajes" id="iaMensajes" aria-live="polite"></div>
+    <form class="ia-form" id="iaForm" autocomplete="off">
+      <input id="iaInput" placeholder="Escribí tu pregunta…" aria-label="Tu pregunta">
+      <button class="btn-enviar" aria-label="Enviar"><svg><use href="#i-flecha"/></svg></button>
+    </form>
+  </aside>
+
+  <!-- Botones flotantes abajo -->
+  <a class="flotante-wp" data-wp href="#" aria-label="Escribinos por WhatsApp" target="_blank" rel="noopener">
+    <svg><use href="#i-wp"/></svg><span class="flotante-wp-txt">¿Te ayudamos?</span>
+  </a>
+  <button class="flotante-ia" data-abrir-ia aria-label="Abrir asistente con IA"><svg><use href="#i-ia"/></svg></button>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
