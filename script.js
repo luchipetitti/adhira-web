@@ -198,7 +198,8 @@ const FAQ = [
    ========================================================= */
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
-const foto = f => CONFIG.img + f;
+// Fotos livianas: 's' = 640 px (tarjetas), 'm' = 1400 px (ficha y visor)
+const foto = (f, t = 's') => CONFIG.img + t + '/' + f.replace(/\.jpg$/i, '.webp');
 const porId = id => PRODUCTOS.find(p => p.id === id);
 const catDe = id => CATEGORIAS.find(c => c.id === id);
 const norm = s => (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ');
@@ -206,10 +207,13 @@ const esc = s => (s || '').toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', 
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esEscritorio = () => matchMedia('(min-width: 960px)').matches;
 
-function aviso(txt) {
+// Aviso flotante; con conAccion muestra el botón "Ver pedido"
+function aviso(txt, conAccion = false) {
   const a = $('#aviso');
-  a.textContent = txt; a.classList.add('visible');
-  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('visible'), 2400);
+  $('#avisoTxt').textContent = txt;
+  $('#avisoAccion').hidden = !conAccion;
+  a.classList.add('visible');
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('visible'), conAccion ? 3400 : 2400);
 }
 
 function linkWp(texto = '') {
@@ -266,24 +270,52 @@ function buscar(q) {
 /* =========================================================
    Render: tarjetas, categorías, carruseles
    ========================================================= */
+// Cuántas unidades de un producto hay en el pedido (todas sus opciones)
+const enPedido = id => carrito.filter(i => i.id === id).reduce((s, i) => s + i.cant, 0);
+
+// Botones de la tarjeta: "Sumar", "Elegir" (si tiene opciones) o el contador − n + si ya está en el pedido
+function accionesTarjeta(p) {
+  const n = enPedido(p.id);
+  if (p.variantes) {
+    return `<button class="btn-sumar ${n ? 'con-cant' : ''}" data-ver="${p.id}">${n ? `<span class="burbuja">${n}</span> Agregar otra` : '<svg><use href="#i-bolsa"/></svg> Elegir opción'}</button>`;
+  }
+  if (n) {
+    return `<div class="paso-cant" role="group" aria-label="Cantidad en tu pedido">
+      <button data-tcant="-1" data-id="${p.id}" aria-label="Quitar uno">−</button>
+      <span><b>${n}</b> en pedido</span>
+      <button data-tcant="1" data-id="${p.id}" aria-label="Sumar uno">+</button></div>`;
+  }
+  return `<button class="btn-sumar" data-sumar="${p.id}"><svg><use href="#i-bolsa"/></svg> Sumar</button>`;
+}
+
 function tarjeta(p, i = 0) {
   const [f1, f2] = p.fotos;
   return `<article class="prod" style="--i:${i % 12}" data-id="${p.id}">
     <div class="arco prod-foto" data-ver="${p.id}"${p.cat === "cascadas" || p.cat === "sahumerios" ? " data-humo=\"1\"" : ""} role="button" tabindex="0" aria-label="Ver ${esc(p.nombre)}">
-      <img src="${foto(f1)}" alt="${esc(p.nombre)}" loading="lazy">
-      ${f2 ? `<img src="${foto(f2)}" alt="" loading="lazy">` : ''}
+      <img src="${foto(f1)}" alt="${esc(p.nombre)}" loading="lazy" decoding="async">
+      ${f2 ? `<img src="${foto(f2)}" alt="" loading="lazy" decoding="async">` : ''}
       ${p.destacado ? '<span class="prod-tag">Favorito</span>' : ''}
+      ${p.fotos.length > 1 ? `<span class="prod-nfotos" aria-label="${p.fotos.length} fotos"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="14" height="13" rx="3"/><path d="M7 3h11a3 3 0 0 1 3 3v10"/></g></svg>${p.fotos.length}</span>` : ''}
     </div>
     <div class="prod-info">
       <span class="prod-cat">${esc(catDe(p.cat).corto)}</span>
       <h3 class="prod-nombre" data-ver="${p.id}">${esc(p.nombre)}</h3>
       <p class="prod-intencion">${esc(p.intencion)}</p>
+      ${p.variantes ? `<p class="prod-opciones">${p.variantes.length} opciones</p>` : ''}
       <div class="prod-acciones">
-        <button class="btn-sumar" data-sumar="${p.id}"><svg><use href="#i-bolsa"/></svg> Sumar</button>
+        <div class="prod-accion">${accionesTarjeta(p)}</div>
         <button class="btn-ver" data-ver="${p.id}" aria-label="Ver detalle de ${esc(p.nombre)}"><svg><use href="#i-flecha"/></svg></button>
       </div>
     </div>
   </article>`;
+}
+
+// Actualiza los botones de todas las tarjetas visibles sin redibujar la página
+function refrescarTarjetas() {
+  $$('.prod[data-id]').forEach(t => {
+    const p = porId(t.dataset.id), caja = $('.prod-accion', t);
+    if (p && caja) caja.innerHTML = accionesTarjeta(p);
+  });
 }
 
 function renderCategorias() {
@@ -299,8 +331,8 @@ function renderCategorias() {
     `<a href="#catalogo" data-filtro="${c.id}">${esc(c.nombre)} <span class="cat-n">${PRODUCTOS.filter(p => p.cat === c.id).length}</span></a>`).join(''));
   $$('.lateral-nav a').forEach((a, i) => a.style.setProperty('--i', i));
 
-  $('#filtros').innerHTML = [`<button class="filtro activo" data-filtro="todos" role="tab">Todo</button>`]
-    .concat(CATEGORIAS.map(c => `<button class="filtro" data-filtro="${c.id}" role="tab">${esc(c.corto)}</button>`)).join('');
+  $('#filtros').innerHTML = [`<button class="filtro activo" data-filtro="todos" role="tab">Todo <i>${PRODUCTOS.length}</i></button>`]
+    .concat(CATEGORIAS.map(c => `<button class="filtro" data-filtro="${c.id}" role="tab">${esc(c.corto)} <i>${PRODUCTOS.filter(p => p.cat === c.id).length}</i></button>`)).join('');
 
   $$('[data-contar]').forEach(el => {
     el.dataset.contar = el.dataset.contar === '7' ? CATEGORIAS.length : PRODUCTOS.length;
@@ -351,7 +383,7 @@ function renderRituales() {
 function mostrarRitual(id) {
   const r = RITUALES.find(x => x.id === id);
   $$('.pestana').forEach(b => b.classList.toggle('activo', b.dataset.ritual === id));
-  $('#ritualPanel').innerHTML = `<div class="arco ritual-foto ritual-anim" data-humo="2"><img src="${foto(r.foto)}" alt="" loading="lazy"></div>
+  $('#ritualPanel').innerHTML = `<button class="arco ritual-foto ritual-anim" data-humo="2" data-visor="${r.foto}" data-visor-titulo="${esc(r.nombre)}" aria-label="Ampliar foto"><img src="${foto(r.foto, 'm')}" alt="" loading="lazy"></button>
     <div class="ritual-anim">
       <p class="ante">${esc(r.ante)}</p>
       <h3 class="titulo" style="font-size:clamp(32px,4vw,46px)">${esc(r.nombre)}</h3>
@@ -366,7 +398,22 @@ function renderLuna() {
 
 function renderGaleria() {
   const fotos = ['ADHIRA_0080.jpg', 'ADHIRA_0034.jpg', 'ADHIRA_0068.jpg', 'ADHIRA_0045.jpg', 'ADHIRA_0029.jpg', 'ADHIRA_0040.jpg', 'ADHIRA_0078.jpg', 'ADHIRA_0057.jpg', 'ADHIRA_0061.jpg', 'ADHIRA_0018.jpg'];
-  $('#galeria').innerHTML = fotos.map(f => `<div><img src="${foto(f)}" alt="" loading="lazy"></div>`).join('');
+  $('#galeria').innerHTML = fotos.map((f, i) => `<button class="galeria-item" data-visor="${fotos.join(',')}" data-visor-i="${i}" data-visor-titulo="Nuestro espacio" aria-label="Ampliar foto ${i + 1}"><img src="${foto(f)}" alt="" loading="lazy"></button>`).join('');
+}
+
+// Compartir un producto: menú nativo del celular o copiar el link
+async function compartir(p) {
+  if (!p) return;
+  const url = `${location.origin}${location.pathname}#p-${p.id}`;
+  const datos = { title: `${p.nombre} · ADHIRA`, text: `${p.nombre} — ${p.intencion}`, url };
+  try {
+    if (navigator.share) { await navigator.share(datos); return; }
+    await navigator.clipboard.writeText(url);
+    aviso('Link copiado 🔗');
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    prompt('Copiá este link:', url);
+  }
 }
 
 function renderFaq() {
@@ -442,11 +489,45 @@ function iniciarCarruseles() {
 /* =========================================================
    Paneles deslizantes (menú, pedido, asistente) y ficha
    ========================================================= */
+/* Botón "atrás" del celular/navegador: cierra lo que esté abierto (foto, ficha, panel)
+   en vez de salir de la página. Cada capa abierta suma un paso al historial. */
+const Capas = (() => {
+  const pila = [], pendientes = [];
+  let ignorar = 0;
+  const empujar = (nombre, url) => history.pushState({ adhira: nombre }, '', url || location.href);
+  addEventListener('popstate', () => {
+    if (ignorar) {
+      ignorar--;
+      if (!ignorar) while (pendientes.length) { const p = pendientes.shift(); empujar(p.nombre, p.url); }
+      return;
+    }
+    const c = pila.pop();
+    if (c) c.cerrar();
+  });
+  return {
+    abrir(nombre, cerrar, url) {
+      if (pila.some(c => c.nombre === nombre)) return;
+      pila.push({ nombre, cerrar });
+      if (ignorar) pendientes.push({ nombre, url }); else empujar(nombre, url);
+    },
+    // La capa se cerró con un botón: quitar su paso del historial
+    cerrada(nombre) {
+      const i = pila.map(c => c.nombre).lastIndexOf(nombre);
+      if (i < 0) return;
+      pila.splice(i, 1);
+      const pend = pendientes.findIndex(p => p.nombre === nombre);
+      if (pend >= 0) { pendientes.splice(pend, 1); return; }
+      ignorar++; history.back();
+    },
+  };
+})();
+
 const velo = $('#velo');
 let panelAbierto = null;
 
 function abrirPanel(panel) {
   if (panelAbierto && panelAbierto !== panel) cerrarPanel(panelAbierto, true);
+  Capas.abrir('panel', () => cerrarPanel(panelAbierto, false, true));
   panelAbierto = panel;
   panel.classList.add('abierto');
   panel.setAttribute('aria-hidden', 'false');
@@ -460,8 +541,9 @@ function abrirPanel(panel) {
   if (panel.id === 'menuLateral') $('#abrirMenu').setAttribute('aria-expanded', 'true');
 }
 
-function cerrarPanel(panel = panelAbierto, cambiando = false) {
+function cerrarPanel(panel = panelAbierto, cambiando = false, desdeHistorial = false) {
   if (!panel) return;
+  if (!cambiando && !desdeHistorial) Capas.cerrada('panel');
   panel.classList.remove('abierto');
   panel.style.transform = '';
   panel.setAttribute('aria-hidden', 'true');
@@ -546,53 +628,95 @@ function abrirFicha(id) {
   const p = porId(id); if (!p) return;
   fichaEstado = { id, variante: p.variantes ? p.variantes[0] : '', cant: 1 };
   const relacionados = PRODUCTOS.filter(x => x.cat === p.cat && x.id !== p.id).slice(0, 8);
+  const varias = p.fotos.length > 1;
+  const yaTiene = enPedido(p.id);
   $('#modalCuerpo').innerHTML = `
-    <div>
-      <div class="ficha-fotos" id="fichaFotos">${p.fotos.map(f => `<img src="${foto(f)}" alt="${esc(p.nombre)}">`).join('')}</div>
-      ${p.fotos.length > 1 ? `<div class="ficha-puntos" id="fichaPuntos">${p.fotos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+    <div class="ficha-galeria">
+      <div class="ficha-marco">
+        <div class="ficha-fotos" id="fichaFotos">${p.fotos.map((f, i) => `<button class="ficha-foto" data-ampliar="${i}" aria-label="Ampliar foto ${i + 1}"><img src="${foto(f, 'm')}" alt="${esc(p.nombre)}${varias ? ` · foto ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} decoding="async"></button>`).join('')}</div>
+        ${varias ? `<button class="ficha-flecha prev" data-fpaso="-1" aria-label="Foto anterior" disabled><svg><use href="#i-flecha"/></svg></button>
+        <button class="ficha-flecha next" data-fpaso="1" aria-label="Foto siguiente"><svg><use href="#i-flecha"/></svg></button>
+        <span class="ficha-cuenta" id="fichaCuenta">1 / ${p.fotos.length}</span>` : ''}
+        <button class="ficha-ampliar" data-ampliar="actual" aria-label="Ver en pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      ${varias ? `<div class="ficha-minis" id="fichaMinis">${p.fotos.map((f, i) => `<button class="${i ? '' : 'on'}" data-fir="${i}" aria-label="Ver foto ${i + 1}"><img src="${foto(f)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
     </div>
     <div class="ficha-info">
-      <span class="prod-cat">${esc(catDe(p.cat).nombre)}</span>
+      <div class="ficha-meta">
+        <span class="prod-cat">${esc(catDe(p.cat).nombre)}</span>
+        <button class="ficha-compartir" data-compartir="${p.id}"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></g></svg> Compartir</button>
+      </div>
       <h2 class="titulo" id="modalTitulo">${esc(p.nombre)}</h2>
       <p class="prod-intencion">${esc(p.intencion)}</p>
+      ${yaTiene ? `<p class="ficha-ya">✓ Ya tenés ${yaTiene} en tu pedido</p>` : ''}
       <p class="texto">${esc(p.desc)}</p>
       <div class="ficha-ritual"><b>Cómo usarlo</b><p>${esc(p.ritual)}</p></div>
-      ${p.variantes ? `<p class="variantes-titulo">Elegí una opción</p><div class="variantes">${p.variantes.map((v, i) => `<button class="variante ${i ? '' : 'activo'}" data-variante="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : ''}
+      ${p.variantes ? `<p class="variantes-titulo">Elegí una opción</p><div class="variantes">${p.variantes.map((v, i) => `<button class="variante ${i ? '' : 'activo'}" data-variante="${esc(v)}" aria-pressed="${i ? 'false' : 'true'}">${esc(v)}</button>`).join('')}</div>` : ''}
       <div class="ficha-cant">
         <div class="cantidad"><button data-fcant="-1" aria-label="Menos">−</button><span id="fichaCant">1</span><button data-fcant="1" aria-label="Más">+</button></div>
         <button class="btn btn-oscuro" id="fichaSumar"><svg><use href="#i-bolsa"/></svg> Sumar al pedido</button>
       </div>
-      <a class="btn btn-claro btn-ancho" style="margin-top:10px" target="_blank" rel="noopener" href="${linkWp(`Hola ADHIRA! Quería consultar por: ${p.nombre}`)}"><svg><use href="#i-wp"/></svg> Consultar por WhatsApp</a>
+      <a class="btn btn-claro btn-ancho ficha-consultar" target="_blank" rel="noopener" href="${linkWp(`Hola ADHIRA! Quería consultar por: ${p.nombre}`)}"><svg><use href="#i-wp"/></svg> Consultar por WhatsApp</a>
     </div>
     ${relacionados.length ? `<div class="ficha-relacionados"><h4>También te puede gustar</h4>
       <div class="carrusel-pista">${relacionados.map(r => `<button class="mini" data-ver="${r.id}"><img src="${foto(r.fotos[0])}" alt="" loading="lazy"><span>${esc(r.nombre)}</span></button>`).join('')}</div></div>` : ''}`;
 
+  // Cambiar de foto: deslizando, con flechas o tocando una miniatura
   const fotosEl = $('#fichaFotos');
+  fichaEstado.foto = 0;
   fotosEl.addEventListener('scroll', () => {
     const i = Math.round(fotosEl.scrollLeft / fotosEl.clientWidth);
-    $$('#fichaPuntos i').forEach((p, j) => p.classList.toggle('on', i === j));
+    if (i === fichaEstado.foto) return;
+    fichaEstado.foto = i;
+    marcarFotoFicha(i, p.fotos.length);
   }, { passive: true });
 
-  if (modal.hidden) {
+  if (!modal.classList.contains('visible')) {
+    clearTimeout(cerrarFicha.t);
     modal.hidden = false;
     requestAnimationFrame(() => modal.classList.add('visible'));
     document.body.classList.add('bloqueado');
+    Capas.abrir('ficha', () => cerrarFicha(true), '#p-' + id);
+  } else {
+    history.replaceState(history.state, '', '#p-' + id);   // pasar de una ficha a otra
   }
   modalCaja.scrollTop = 0;
-  history.replaceState(null, '', '#p-' + id);
 }
 
-function cerrarFicha() {
+function marcarFotoFicha(i, total) {
+  const cuenta = $('#fichaCuenta'); if (cuenta) cuenta.textContent = `${i + 1} / ${total}`;
+  $$('#fichaMinis button').forEach((b, j) => b.classList.toggle('on', i === j));
+  const mini = $(`#fichaMinis [data-fir="${i}"]`);
+  if (mini) mini.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  const prev = $('.ficha-flecha.prev', modal), next = $('.ficha-flecha.next', modal);
+  if (prev) prev.disabled = i === 0;
+  if (next) next.disabled = i === total - 1;
+}
+
+function irAFotoFicha(i) {
+  const el = $('#fichaFotos'); if (!el) return;
+  el.scrollTo({ left: i * el.clientWidth, behavior: reducido ? 'auto' : 'smooth' });
+}
+
+function cerrarFicha(desdeHistorial = false) {
+  if (!modal.classList.contains('visible')) return;
   modal.classList.remove('visible');
-  setTimeout(() => { modal.hidden = true; }, 450);
+  cerrarFicha.t = setTimeout(() => { modal.hidden = true; }, 450);
   if (!panelAbierto) document.body.classList.remove('bloqueado');
-  history.replaceState(null, '', location.pathname);
+  if (!desdeHistorial) Capas.cerrada('ficha');
 }
 
 modal.addEventListener('click', e => {
   if (e.target === modal || e.target.closest('[data-cerrar]')) return cerrarFicha();
+  const p = porId(fichaEstado.id);
+  const paso = e.target.closest('[data-fpaso]');
+  if (paso) return irAFotoFicha(Math.max(0, Math.min(p.fotos.length - 1, fichaEstado.foto + Number(paso.dataset.fpaso))));
+  const mini = e.target.closest('[data-fir]');
+  if (mini) return irAFotoFicha(Number(mini.dataset.fir));
+  const amp = e.target.closest('[data-ampliar]');
+  if (amp) return abrirVisor(p.fotos, amp.dataset.ampliar === 'actual' ? fichaEstado.foto : Number(amp.dataset.ampliar), p.nombre);
   const v = e.target.closest('[data-variante]');
-  if (v) { fichaEstado.variante = v.dataset.variante; $$('.variante', modal).forEach(b => b.classList.toggle('activo', b === v)); }
+  if (v) { fichaEstado.variante = v.dataset.variante; $$('.variante', modal).forEach(b => { b.classList.toggle('activo', b === v); b.setAttribute('aria-pressed', b === v); }); }
   const c = e.target.closest('[data-fcant]');
   if (c) { fichaEstado.cant = Math.max(1, Math.min(99, fichaEstado.cant + Number(c.dataset.fcant))); $('#fichaCant').textContent = fichaEstado.cant; }
   if (e.target.closest('#fichaSumar')) {
@@ -601,6 +725,169 @@ modal.addEventListener('click', e => {
   }
 });
 deslizable(modalCaja, 'y', 1, cerrarFicha);
+
+/* =========================================================
+   Visor de fotos a pantalla completa
+   deslizar = cambiar · doble toque = acercar · pellizcar = zoom · deslizar abajo = cerrar
+   ========================================================= */
+const visor = $('#visor'), vEsc = $('#visorEscenario'), vPista = $('#visorPista');
+const V = { fotos: [], i: 0, zoom: 1, x: 0, y: 0 };
+
+function abrirVisor(fotos, i = 0, titulo = '') {
+  V.fotos = fotos;
+  $('#visorTitulo').textContent = titulo;
+  vPista.innerHTML = fotos.map((f, j) => `<div class="visor-slide"><img src="${foto(f, 'm')}" alt="${esc(titulo)} · foto ${j + 1}" draggable="false" decoding="async"></div>`).join('');
+  $('#visorMinis').innerHTML = fotos.length > 1 ? fotos.map((f, j) => `<button data-vir="${j}" aria-label="Ver foto ${j + 1}"><img src="${foto(f)}" alt=""></button>`).join('') : '';
+  visor.classList.toggle('una', fotos.length < 2);
+  clearTimeout(cerrarVisor.t);
+  visor.hidden = false;
+  requestAnimationFrame(() => visor.classList.add('visible'));
+  document.body.classList.add('bloqueado', 'visor-abierto');
+  Capas.abrir('visor', () => cerrarVisor(true));
+  irVisor(i, false);
+  setTimeout(() => $('#visorAyuda').classList.add('oculta'), 3500);
+}
+
+function cerrarVisor(desdeHistorial = false) {
+  if (!visor.classList.contains('visible')) return;
+  if (!desdeHistorial) Capas.cerrada('visor');
+  document.body.classList.remove('visor-abierto');
+  visor.classList.remove('visible');
+  cerrarVisor.t = setTimeout(() => { visor.hidden = true; $('#visorAyuda').classList.remove('oculta'); }, 350);
+  if (modal.classList.contains('visible')) irAFotoFicha(V.i);           // la ficha queda en la misma foto
+  else if (!panelAbierto) document.body.classList.remove('bloqueado');
+}
+
+function aplicarZoom(anim = true) {
+  const img = $$('.visor-slide img', vPista)[V.i]; if (!img) return;
+  img.style.transition = anim ? 'transform .3s var(--ease)' : 'none';
+  img.style.transform = `translate(${V.x}px, ${V.y}px) scale(${V.zoom})`;
+  visor.classList.toggle('con-zoom', V.zoom > 1);
+}
+
+function sinZoom() {
+  $$('.visor-slide img', vPista).forEach(im => { im.style.transform = ''; });
+  V.zoom = 1; V.x = 0; V.y = 0; visor.classList.remove('con-zoom');
+}
+
+function irVisor(i, anim = true) {
+  const n = V.fotos.length;
+  V.i = Math.max(0, Math.min(n - 1, i));
+  sinZoom();
+  vPista.style.transition = anim && !reducido ? 'transform .45s var(--ease)' : 'none';
+  vPista.style.transform = `translateX(${-V.i * 100}%)`;
+  $('#visorCuenta').textContent = n > 1 ? `${V.i + 1} / ${n}` : '';
+  $('#visorPrev').disabled = V.i === 0;
+  $('#visorNext').disabled = V.i === n - 1;
+  $$('#visorMinis button').forEach((b, j) => b.classList.toggle('on', j === V.i));
+  const m = $(`#visorMinis [data-vir="${V.i}"]`);
+  if (m) m.scrollIntoView({ inline: 'center', block: 'nearest', behavior: anim ? 'smooth' : 'auto' });
+}
+
+// Acercar/alejar en el punto tocado
+function alternarZoom(cx, cy) {
+  if (V.zoom > 1) { V.zoom = 1; V.x = 0; V.y = 0; }
+  else {
+    const r = vEsc.getBoundingClientRect();
+    V.zoom = 2.5;
+    V.x = (r.left + r.width / 2 - cx) * 1.5;
+    V.y = (r.top + r.height / 2 - cy) * 1.5;
+  }
+  aplicarZoom();
+}
+
+(() => {
+  const punteros = new Map();
+  let ini = null, pinza = null, modo = null, ultimoToque = 0, ultimoX = 0, ultimoY = 0;
+
+  vEsc.addEventListener('pointerdown', e => {
+    if (e.target.closest('.visor-flecha')) return;
+    vEsc.setPointerCapture(e.pointerId);
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (punteros.size === 2) {
+      const [a, b] = [...punteros.values()];
+      pinza = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: V.zoom };
+      modo = 'pinza';
+    } else {
+      ini = { x: e.clientX, y: e.clientY, vx: V.x, vy: V.y, t: Date.now() };
+      modo = null;
+    }
+  });
+
+  vEsc.addEventListener('pointermove', e => {
+    if (!punteros.has(e.pointerId)) return;
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (modo === 'pinza' && punteros.size === 2) {
+      const [a, b] = [...punteros.values()];
+      V.zoom = Math.max(1, Math.min(4, pinza.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinza.d));
+      aplicarZoom(false);
+      return;
+    }
+    if (!ini) return;
+    const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+    if (!modo && Math.hypot(dx, dy) > 8) modo = V.zoom > 1 ? 'mover' : (Math.abs(dx) > Math.abs(dy) ? 'pasar' : 'cerrar');
+    if (modo === 'mover') { V.x = ini.vx + dx; V.y = ini.vy + dy; aplicarZoom(false); }
+    if (modo === 'pasar') {
+      const borde = (V.i === 0 && dx > 0) || (V.i === V.fotos.length - 1 && dx < 0) ? .35 : 1;
+      vPista.style.transition = 'none';
+      vPista.style.transform = `translateX(calc(${-V.i * 100}% + ${dx * borde}px))`;
+    }
+    if (modo === 'cerrar' && dy > 0) {
+      vPista.style.transition = 'none';
+      vPista.style.transform = `translateX(${-V.i * 100}%) translateY(${dy}px) scale(${1 - Math.min(dy, 300) / 1500})`;
+      visor.style.setProperty('--fondo', Math.max(.35, 1 - dy / 400));
+    }
+  });
+
+  const soltar = e => {
+    if (!punteros.has(e.pointerId)) return;
+    punteros.delete(e.pointerId);
+    if (modo === 'pinza') { if (punteros.size < 2) { modo = 'mover-fin'; if (V.zoom < 1.05) { sinZoom(); } } return; }
+    if (!ini) return;
+    const dx = e.clientX - ini.x, dy = e.clientY - ini.y, rapido = Date.now() - ini.t < 250;
+    visor.style.removeProperty('--fondo');
+    if (modo === 'pasar') {
+      if (dx < -60 || (rapido && dx < -25)) irVisor(V.i + 1);
+      else if (dx > 60 || (rapido && dx > 25)) irVisor(V.i - 1);
+      else irVisor(V.i);
+    } else if (modo === 'cerrar') {
+      if (dy > 110) cerrarVisor(); else irVisor(V.i);
+    } else if (!modo) {
+      // Toque simple o doble toque
+      const ahora = Date.now();
+      if (ahora - ultimoToque < 300 && Math.hypot(e.clientX - ultimoX, e.clientY - ultimoY) < 40) {
+        alternarZoom(e.clientX, e.clientY); ultimoToque = 0;
+      } else {
+        ultimoToque = ahora; ultimoX = e.clientX; ultimoY = e.clientY;
+        // Un toque fuera de la foto (sin zoom) cierra
+        const tocoFoto = e.target.tagName === 'IMG';
+        if (!tocoFoto && V.zoom === 1) setTimeout(() => { if (ultimoToque === ahora) cerrarVisor(); }, 310);
+      }
+    }
+    ini = null; modo = null;
+  };
+  vEsc.addEventListener('pointerup', soltar);
+  vEsc.addEventListener('pointercancel', soltar);
+
+  // Rueda del mouse: zoom
+  vEsc.addEventListener('wheel', e => {
+    e.preventDefault();
+    V.zoom = Math.max(1, Math.min(4, V.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    if (V.zoom === 1) { V.x = 0; V.y = 0; }
+    aplicarZoom();
+  }, { passive: false });
+})();
+
+$('#visorPrev').addEventListener('click', () => irVisor(V.i - 1));
+$('#visorNext').addEventListener('click', () => irVisor(V.i + 1));
+$('#visorCerrar').addEventListener('click', cerrarVisor);
+$('#visorMinis').addEventListener('click', e => { const b = e.target.closest('[data-vir]'); if (b) irVisor(Number(b.dataset.vir)); });
+document.addEventListener('keydown', e => {
+  if (visor.hidden) return;
+  if (e.key === 'ArrowRight') irVisor(V.i + 1);
+  if (e.key === 'ArrowLeft') irVisor(V.i - 1);
+  if (e.key === 'Escape') { e.stopImmediatePropagation(); cerrarVisor(); }
+}, true);
 
 /* =========================================================
    Pedido (se guarda en el navegador)
@@ -619,7 +906,17 @@ function sumar(id, variante = '', cant = 1, origen = null) {
   guardar(); renderPedido();
   volar(origen, p);
   Humo.bocanada(origen);
-  aviso(`Sumaste ${p.nombre}${variante ? ' · ' + variante : ''}`);
+  if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(12);
+  aviso(`Sumaste ${p.nombre}${variante ? ' · ' + variante : ''}`, true);
+}
+
+// Cambia la cantidad de un producto sin opciones desde su tarjeta
+function cambiarDesdeTarjeta(id, delta) {
+  const it = carrito.find(i => i.id === id);
+  if (!it) return delta > 0 && sumar(id);
+  it.cant += delta;
+  if (it.cant < 1) carrito.splice(carrito.indexOf(it), 1);
+  guardar(); renderPedido();
 }
 
 function volar(origen, p) {
@@ -644,17 +941,29 @@ function volar(origen, p) {
 function renderPedido() {
   const total = carrito.reduce((s, i) => s + i.cant, 0);
   $('#contador').textContent = total;
+  $('#contador').classList.toggle('vacio', total === 0);
   $('#pedidoVacio').hidden = carrito.length > 0;
   $('#pedidoForm').hidden = carrito.length === 0;
+  $$('.pasos-pedido li')[2]?.classList.toggle('on', carrito.length > 0);
+  $('#pedidoResumen').textContent = total ? `${total} ${total === 1 ? 'producto' : 'productos'} · ${carrito.length} ${carrito.length === 1 ? 'artículo' : 'artículos'}` : '';
   $('#pedidoLista').innerHTML = carrito.map((it, idx) => {
     const p = porId(it.id);
     return `<div class="item" data-idx="${idx}">
-      <img src="${foto(p.fotos[0])}" alt="">
-      <div><b>${esc(p.nombre)}</b>${it.variante ? `<small>${esc(it.variante)}</small>` : ''}</div>
-      <div class="cantidad"><button data-cant="-1" aria-label="Menos">−</button><span>${it.cant}</span><button data-cant="1" aria-label="Más">+</button></div>
+      <button class="item-foto" data-ver="${p.id}" aria-label="Ver ${esc(p.nombre)}"><img src="${foto(p.fotos[0])}" alt=""></button>
+      <div><b>${esc(p.nombre)}</b>${it.variante ? `<small>${esc(it.variante)}</small>` : `<small>${esc(catDe(p.cat).corto)}</small>`}</div>
+      <div class="cantidad"><button data-cant="-1" aria-label="${it.cant === 1 ? 'Quitar' : 'Menos'}">${it.cant === 1 ? '<svg viewBox="0 0 24 24" style="width:16px;height:16px"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>' : '−'}</button><span>${it.cant}</span><button data-cant="1" aria-label="Más">+</button></div>
       <button class="item-quitar" data-quitar aria-label="Quitar"><svg><use href="#i-x"/></svg></button>
     </div>`;
   }).join('');
+
+  // Barra inferior del celular
+  const barra = $('#barraPedido');
+  barra.hidden = total === 0;
+  $('#barraCant').textContent = total;
+  $('#barraFotos').innerHTML = carrito.slice(-3).map(it => `<img src="${foto(porId(it.id).fotos[0])}" alt="">`).join('');
+  document.body.classList.toggle('con-pedido', total > 0);
+
+  refrescarTarjetas();
 }
 
 function quitar(idx) {
@@ -695,6 +1004,24 @@ $('#pedidoLista').addEventListener('click', e => {
   lista.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
 })();
 
+$('#esRegalo').addEventListener('change', e => {
+  $('#regaloMsj').hidden = !e.target.checked;
+  if (e.target.checked) setTimeout(() => $('#regaloMsj textarea').focus(), 50);
+});
+$('#barraPedido').addEventListener('click', () => abrirPanel(pedido));
+$('#avisoAccion').addEventListener('click', () => { $('#aviso').classList.remove('visible'); if (!modal.hidden) cerrarFicha(); abrirPanel(pedido); });
+
+// Recordar nombre y localidad para la próxima vez
+(() => {
+  const f = $('#pedidoForm');
+  try {
+    const g = JSON.parse(localStorage.getItem('adhira-datos') || '{}');
+    if (g.nombre) f.nombre.value = g.nombre;
+    if (g.zona) f.zona.value = g.zona;
+  } catch {}
+  f.addEventListener('change', () => localStorage.setItem('adhira-datos', JSON.stringify({ nombre: f.nombre.value, zona: f.zona.value })));
+})();
+
 $('#vaciarPedido').addEventListener('click', () => {
   if (!confirm('¿Vaciar el pedido?')) return;
   carrito = []; guardar(); renderPedido();
@@ -716,6 +1043,8 @@ $('#pedidoForm').addEventListener('submit', e => {
     d.get('zona') ? `Localidad: ${d.get('zona')}` : null,
     `Entrega: ${d.get('entrega')}`,
     d.get('pago') ? `Pago: ${d.get('pago')}` : null,
+    d.get('regalo') ? '🎁 Es para regalo' : null,
+    d.get('regalo') && d.get('tarjeta') ? `Mensaje de la tarjeta: "${d.get('tarjeta')}"` : null,
     d.get('nota') ? `Nota: ${d.get('nota')}` : null,
     '',
     '¿Me confirman precio y disponibilidad? ¡Gracias!',
@@ -892,6 +1221,19 @@ iaMensajes.addEventListener('click', e => {
   if (ch) { ch.parentElement.remove(); preguntarIA(ch.dataset.chip); }
 });
 
+// Atajos fijos sobre el campo de texto
+$('#iaAtajos').addEventListener('click', e => {
+  const b = e.target.closest('[data-atajo]');
+  if (b) preguntarIA(b.dataset.atajo);
+});
+
+// Empezar la conversación de nuevo
+$('#iaReiniciar').addEventListener('click', () => {
+  iaMensajes.innerHTML = '';
+  const r = INTENCIONES[0].r();
+  mensaje(r.txt); bloqueExtra(r);
+});
+
 /* =========================================================
    Buscador del encabezado: sugerencias en vivo + IA
    ========================================================= */
@@ -900,9 +1242,20 @@ let sugIdx = -1;
 
 const pareceePregunta = t => /\?|^(que|qué|como|cómo|cual|cuál|quiero|necesito|busco|algo|tienen|hacen|para|recomend)/i.test(t.trim()) || t.trim().split(/\s+/).length >= 4;
 
+const MAS_BUSCADOS = ['Ganesha', 'Lámpara de sal', 'Cascada', 'Buda', 'Sahumerios', 'Difusor'];
+
 function mostrarSugerencias() {
   const t = q.value.trim();
-  if (!t) { sug.hidden = true; return; }
+  if (!t) {
+    // Campo vacío: búsquedas populares + preguntas para la IA
+    sug.innerHTML = `<p class="sug-titulo">Más buscados</p>
+      <div class="sug-chips">${MAS_BUSCADOS.map(b => `<button type="button" data-buscar="${esc(b)}">${esc(b)}</button>`).join('')}</div>
+      <p class="sug-titulo">Preguntale a la IA</p>
+      ${['¿Qué regalo para alguien que estudia?', '¿Cómo se usa una cascada de humo?', 'Algo para dormir mejor'].map(pr =>
+        `<button type="button" class="sug sug-ia" data-preguntar="${esc(pr)}"><span class="sug-ic"><svg><use href="#i-ia"/></svg></span><span><b>${esc(pr)}</b></span></button>`).join('')}`;
+    sug.hidden = false; sugIdx = -1;
+    return;
+  }
   const res = buscar(t).slice(0, 5);
   sug.innerHTML = res.map(p => `<button type="button" class="sug" data-ver="${p.id}" role="option">
       <img src="${foto(p.fotos[0])}" alt=""><span><b>${esc(p.nombre)}</b><small>${esc(catDe(p.cat).corto)} · ${esc(p.intencion)}</small></span></button>`).join('')
@@ -940,7 +1293,14 @@ $('#btnIA').addEventListener('click', () => {
 });
 
 sug.addEventListener('click', e => {
-  if (e.target.closest('[data-preguntar]')) { const t = q.value; sug.hidden = true; q.value = ''; abrirIA(t); }
+  const pr = e.target.closest('[data-preguntar]');
+  if (pr) { const t = pr.dataset.preguntar || q.value; sug.hidden = true; q.value = ''; abrirIA(t); return; }
+  const b = e.target.closest('[data-buscar]');
+  if (b) {
+    sug.hidden = true; q.value = b.dataset.buscar;
+    busquedaActual = b.dataset.buscar; filtroActual = 'todos';
+    renderGrilla(); $('#catalogo').scrollIntoView({ behavior: 'smooth' });
+  }
 });
 
 document.addEventListener('click', e => { if (!e.target.closest('.buscador-wrap')) sug.hidden = true; });
@@ -949,14 +1309,29 @@ document.addEventListener('click', e => { if (!e.target.closest('.buscador-wrap'
    Clicks globales (delegación)
    ========================================================= */
 document.addEventListener('click', e => {
+  // Fotos sueltas que se abren en el visor (galería, rituales, comunidad)
+  const vf = e.target.closest('[data-visor]');
+  if (vf) {
+    const lista = vf.dataset.visor.split(',');
+    return abrirVisor(lista, Number(vf.dataset.visorI || 0), vf.dataset.visorTitulo || 'ADHIRA');
+  }
+
+  const tc = e.target.closest('[data-tcant]');
+  if (tc) return cambiarDesdeTarjeta(tc.dataset.id, Number(tc.dataset.tcant));
+
+  const comp = e.target.closest('[data-compartir]');
+  if (comp) return compartir(porId(comp.dataset.compartir));
+
   const ver = e.target.closest('[data-ver]');
   if (ver) { e.preventDefault(); sug.hidden = true; return abrirFicha(ver.dataset.ver); }
 
   const s = e.target.closest('[data-sumar]');
   if (s) {
     const origen = s.closest('.prod, .regalo, .ia-prod')?.querySelector('img') || s;
+    const p = porId(s.dataset.sumar);
+    if (p && p.variantes && !s.closest('.ia-prod')) return abrirFicha(p.id);   // con opciones: elegir primero
     sumar(s.dataset.sumar, '', 1, origen);
-    if (s.classList.contains('btn-sumar')) { s.classList.add('ok'); s.innerHTML = '✓ Sumado'; setTimeout(() => { s.classList.remove('ok'); s.innerHTML = '<svg><use href="#i-bolsa"/></svg> Sumar'; }, 1400); }
+    if (s.closest('.ia-prod')) { s.textContent = '✓ Sumado'; s.disabled = true; }
     return;
   }
 
@@ -990,7 +1365,7 @@ document.addEventListener('click', e => {
 // Abrir ficha con Enter en elementos con rol botón
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('[data-ver][role=button]')) abrirFicha(e.target.dataset.ver);
-  if (e.key === 'Escape') { if (!modal.hidden) cerrarFicha(); else if (panelAbierto) cerrarPanel(); }
+  if (e.key === 'Escape') { if (modal.classList.contains('visible')) cerrarFicha(); else if (panelAbierto) cerrarPanel(); }
 });
 
 /* Enlaces de WhatsApp */
@@ -1081,7 +1456,7 @@ const Humo = (() => {
 
   // Suelta un humito en una posición de la página (coordenadas del documento)
   function soltar(x, y, { claro = false, fuerte = 1 } = {}) {
-    if (reducido || activos >= maximo() || document.hidden) return;
+    if (activos >= maximo() || document.hidden) return;
     activos++;
     const h = document.createElement('div');
     h.className = 'humito';
@@ -1128,7 +1503,7 @@ const Humo = (() => {
 
   // Bocanada de humo al sumar al pedido
   function bocanada(el) {
-    if (reducido || !el) return;
+    if (!el) return;
     const r = el.getBoundingClientRect();
     const b = document.createElement('div');
     b.className = 'bocanada';
@@ -1150,6 +1525,124 @@ const Humo = (() => {
 })();
 
 /* =========================================================
+   RUEDA DE PRODUCTOS del inicio
+   Uno queda adelante y el resto sigue la ronda por detrás.
+   ========================================================= */
+const Rueda = (() => {
+  const IDS = ['cascada-loto', 'ganesha-dorado', 'sal-luna', 'turca', 'buho', 'buda-meditando', 'cascada-buda', 'gato-negro', 'heritage', 'sal-natural', 'buda-bebe', 'difusor-auto'];
+  const prods = IDS.map(porId).filter(Boolean);
+  const rueda = $('#rueda'), cont = $('#ruedaItems');
+  if (!rueda || !prods.length) return null;
+
+  cont.innerHTML = prods.map((p, i) => `<button class="rueda-item" data-ri="${i}" aria-label="${esc(p.nombre)}"><img src="${foto(p.fotos[0], i < 2 ? 'm' : 's')}" alt="" ${i > 3 ? 'loading="lazy"' : ''} decoding="async"></button>`).join('');
+  const items = $$('.rueda-item', cont);
+  const n = prods.length, paso = 360 / n;
+  let ang = 0, objetivo = 0, frente = -1, visible = true, proximoGiro = performance.now() + 3200, ultimoHumo = 0;
+  let arrastre = null;
+
+  function actualizarInfo() {
+    const p = prods[frente], info = $('#ruedaInfo');
+    info.classList.add('cambia');
+    setTimeout(() => {
+      $('#ruedaCat').textContent = catDe(p.cat).corto;
+      $('#ruedaNombre').textContent = p.nombre;
+      info.classList.remove('cambia');
+    }, 180);
+    items.forEach((el, i) => { el.classList.toggle('frente', i === frente); el.tabIndex = i === frente ? 0 : -1; });
+  }
+
+  function dibujar() {
+    const W = rueda.clientWidth, H = rueda.clientHeight;
+    const R = Math.min(W * (W < 640 ? .36 : .44), 330);   // radio horizontal de la ronda
+    const alto = Math.min(H * .15, 70);                     // los de atrás quedan más arriba, como una ronda vista de frente
+    items.forEach((el, i) => {
+      const a = (i * paso - ang) * Math.PI / 180;
+      const x = Math.sin(a) * R;
+      const z = Math.cos(a);                    // 1 = adelante, -1 = atrás
+      const k = (z + 1) / 2;
+      const s = .42 + .58 * k;
+      el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${((z - 1) * alto).toFixed(1)}px) scale(${s.toFixed(3)})`;
+      el.style.zIndex = String(Math.round(k * 100));
+      el.style.opacity = (.3 + .7 * k).toFixed(3);
+      el.style.filter = k > .97 ? 'none' : `blur(${((1 - k) * 2.4).toFixed(2)}px) saturate(${(.55 + .45 * k).toFixed(2)})`;
+    });
+    const f = ((Math.round(ang / paso) % n) + n) % n;
+    if (f !== frente) { frente = f; actualizarInfo(); }
+  }
+
+  function bucle(t) {
+    if (visible && !document.hidden) {
+      if (!arrastre && t > proximoGiro) { objetivo += paso; proximoGiro = t + 3200; }
+      if (!arrastre) ang += (objetivo - ang) * .07;
+      dibujar();
+      // Humito que sale del producto de adelante
+      if (t - ultimoHumo > 1400 && Math.abs(objetivo - ang) < 1) { ultimoHumo = t; Humo.desde(items[frente], 1.1); }
+    }
+    requestAnimationFrame(bucle);
+  }
+
+  const girar = d => { objetivo = Math.round(objetivo / paso) * paso + d * paso; proximoGiro = performance.now() + 6000; };
+  const irA = i => {
+    // camino más corto hasta el producto i
+    let d = ((i * paso - objetivo) % 360 + 540) % 360 - 180;
+    objetivo += d; proximoGiro = performance.now() + 6000;
+  };
+
+  // Arrastrar con el dedo o el mouse
+  rueda.addEventListener('pointerdown', e => {
+    if (e.target.closest('.rueda-info')) return;
+    arrastre = { x: e.clientX, ang, t: performance.now(), movio: false, id: e.pointerId, ultX: e.clientX, ultT: performance.now(), vel: 0 };
+  });
+  addEventListener('pointermove', e => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const dx = e.clientX - arrastre.x;
+    if (Math.abs(dx) > 6 && !arrastre.movio) { arrastre.movio = true; rueda.classList.add('agarrada'); try { rueda.setPointerCapture(e.pointerId); } catch {} }
+    if (!arrastre.movio) return;
+    const ahora = performance.now();
+    arrastre.vel = (e.clientX - arrastre.ultX) / Math.max(1, ahora - arrastre.ultT);
+    arrastre.ultX = e.clientX; arrastre.ultT = ahora;
+    ang = arrastre.ang - dx * (paso / (rueda.clientWidth * .3));
+    objetivo = ang;
+  });
+  const soltar = e => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const a = arrastre; arrastre = null;
+    rueda.classList.remove('agarrada');
+    if (a.movio) {
+      const impulso = -a.vel * 180 * (paso / (rueda.clientWidth * .3));
+      objetivo = Math.round((ang + impulso) / paso) * paso;
+      proximoGiro = performance.now() + 6000;
+      rueda.dataset.recienArrastrada = '1';
+      setTimeout(() => delete rueda.dataset.recienArrastrada, 50);
+    }
+  };
+  addEventListener('pointerup', soltar);
+  addEventListener('pointercancel', soltar);
+
+  rueda.addEventListener('click', e => {
+    if (rueda.dataset.recienArrastrada) return;
+    const it = e.target.closest('.rueda-item');
+    if (!it) return;
+    const i = Number(it.dataset.ri);
+    if (i === frente) abrirFicha(prods[i].id); else irA(i);
+  });
+  rueda.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); girar(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); girar(-1); }
+  });
+  rueda.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') proximoGiro = Infinity; });
+  rueda.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') proximoGiro = performance.now() + 2000; });
+  $('#ruedaPrev').addEventListener('click', () => girar(-1));
+  $('#ruedaNext').addEventListener('click', () => girar(1));
+  $('#ruedaVer').addEventListener('click', () => abrirFicha(prods[frente].id));
+
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(rueda);
+  dibujar();
+  requestAnimationFrame(bucle);
+  return { girar, irA };
+})();
+
+/* =========================================================
    Inicio
    ========================================================= */
 renderCategorias();
@@ -1168,8 +1661,20 @@ medirHeader();
 addEventListener('resize', medirHeader);
 $('#anio').textContent = new Date().getFullYear();
 
+// Volver arriba: aparece después de bajar un poco
+(() => {
+  const b = $('#arriba');
+  b.hidden = false;
+  addEventListener('scroll', () => b.classList.toggle('visible', scrollY > 700), { passive: true });
+  b.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+})();
+
 // Abrir una ficha desde un enlace compartido: index.html#p-ganesha-blanco
-if (location.hash.startsWith('#p-')) setTimeout(() => abrirFicha(location.hash.slice(3)), 900);
+if (location.hash.startsWith('#p-')) {
+  const id = location.hash.slice(3);
+  history.replaceState(null, '', location.pathname);   // así "atrás" vuelve a la página, no al link
+  setTimeout(() => abrirFicha(id), 900);
+}
 
 addEventListener('load', () => setTimeout(() => $('#loader').classList.add('listo'), reducido ? 0 : 900));
 setTimeout(() => $('#loader').classList.add('listo'), 3500); // por si alguna imagen tarda

@@ -428,9 +428,9 @@ svg { width: 22px; height: 22px; flex: none; }
 .comunidad-foto { aspect-ratio: 4 / 5; max-width: 420px; width: 100%; margin: 0 auto; box-shadow: var(--sombra-fuerte); }
 .comunidad .titulo { margin: 14px 0 12px; }
 .comunidad .btn { margin-top: 22px; }
-.galeria > div { width: clamp(160px, 40vw, 230px); aspect-ratio: 1; border-radius: 24px; overflow: hidden; }
+.galeria > .galeria-item { cursor: zoom-in; width: clamp(160px, 40vw, 230px); aspect-ratio: 1; border-radius: 24px; overflow: hidden; }
 .galeria img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease); }
-.galeria > div:hover img { transform: scale(1.1); }
+.galeria > .galeria-item:hover img { transform: scale(1.1); }
 .galeria-wrap .carrusel-pista { animation: none; }
 
 /* FAQ */
@@ -645,9 +645,12 @@ body.panel-abierto .flotante-wp, body.panel-abierto .flotante-ia { opacity: 0; p
 }
 
 /* Accesibilidad: menos movimiento */
+/* Con "reducir movimiento" activado se quitan solo los movimientos bruscos;
+   el humo, la niebla y la rueda siguen porque son lentos y suaves. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-  .revelar { opacity: 1; transform: none; }
+  html { scroll-behavior: auto; }
+  .revelar { transition: opacity .8s ease; transform: none; }
+  .flota, .cinta-pista { animation-duration: 60s; }
 }
 
 /* =========================================================
@@ -702,4 +705,235 @@ body.panel-abierto .flotante-wp, body.panel-abierto .flotante-ia { opacity: 0; p
 .hero > :not(.niebla), .seccion-bosque > :not(.niebla) { position: relative; z-index: 1; }
 .hero-visual { position: relative; }
 
-@media (prefers-reduced-motion: reduce) { .humito, .bocanada, .niebla, .logo-humo { display: none; } }
+
+/* =========================================================
+   RUEDA DE PRODUCTOS (inicio): uno adelante, el resto girando atrás
+   ========================================================= */
+.hero-visual { height: auto; }
+.hero-visual .hero-loto { right: 4%; top: 0; }
+/* En el celular la rueda va primero, arriba del texto */
+@media (max-width: 959px) {
+  .hero { padding-top: 6px; gap: 6px; min-height: 0; }
+  .hero-visual { order: -1; }
+  .hero-visual .hero-loto { display: none; }
+  .rueda { height: clamp(400px, 108vw, 520px); }
+  .rueda .rueda-item { top: 47%; }
+  .hero-texto { padding-top: 10px; }
+}
+/* Niebla a todo el ancho y con bordes que se desvanecen (sin rectángulo marcado) */
+.niebla { left: calc(50% - 50vw); right: calc(50% - 50vw); top: -8%; bottom: -8%; -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+/* Logo más legible */
+.logo-img { height: 64px; }
+@media (min-width: 960px) { .logo-img { height: 72px; } .header.scrolled .logo-img { height: 54px; } }
+.rueda { position: relative; height: clamp(380px, 100vw, 560px); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.rueda.agarrada { cursor: grabbing; }
+.rueda-piso { position: absolute; left: 8%; right: 8%; bottom: 74px; height: 70px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(138, 155, 126, .35), rgba(138, 155, 126, 0) 70%); filter: blur(4px); }
+.rueda-orbita { position: absolute; left: 6%; right: 6%; bottom: 60px; height: 34%; border: 1.5px dashed rgba(138, 155, 126, .45); border-radius: 50%; }
+.rueda-item {
+  position: absolute; left: 50%; top: 44%; width: clamp(140px, 40vw, 210px); aspect-ratio: 3 / 4; margin: 0;
+  border-radius: 999px 999px 22px 22px; overflow: hidden; background: var(--eucalipto); padding: 0;
+  box-shadow: var(--sombra-fuerte); will-change: transform, opacity, filter;
+  transition: box-shadow .4s;
+}
+.rueda-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.rueda-item::before { content: ""; position: absolute; inset: 7px; border: 1.5px solid rgba(246, 242, 234, .75); border-radius: inherit; z-index: 2; pointer-events: none; }
+.rueda-item.frente { box-shadow: 0 30px 60px rgba(46, 58, 42, .38); }
+.rueda-info { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; display: grid; justify-items: center; gap: 4px; }
+.rueda-cat { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--madera); }
+.rueda-nombre { font-family: var(--f-titulo); font-size: clamp(22px, 3vw, 28px); line-height: 1.1; min-height: 1.1em; }
+.rueda-nombre, .rueda-cat { transition: opacity .35s, transform .35s var(--ease); }
+.rueda-info.cambia .rueda-nombre, .rueda-info.cambia .rueda-cat { opacity: 0; transform: translateY(8px); }
+.rueda-controles { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.rueda-flecha { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--eucalipto); display: grid; place-items: center; color: var(--bosque); background: rgba(246, 242, 234, .7); transition: background .25s, transform .25s var(--ease); }
+.rueda-flecha:hover { background: var(--eucalipto); }
+.rueda-flecha:active { transform: scale(.9); }
+.rueda-flecha.prev svg { transform: rotate(180deg); }
+.rueda-ver { min-height: 48px; padding: 0 22px; }
+.rueda-humo { position: absolute; left: 50%; top: 4%; width: 1px; height: 1px; }
+
+/* =========================================================
+   PULIDO DE INTERFAZ
+   ========================================================= */
+
+/* Encabezado: más compacto al bajar */
+.header { transition: box-shadow .4s, padding .4s var(--ease), background .4s; }
+.header.scrolled { padding-bottom: 8px; background: rgba(246, 242, 234, .94); }
+.logo-img { transition: height .4s var(--ease), transform .6s var(--ease); }
+.header.scrolled .logo-img { height: 48px; }
+.header.scrolled .buscador-wrap { margin-top: 6px; }
+.header.scrolled .buscador { min-height: 52px; }
+.contador.vacio { background: rgba(246, 242, 234, .25); color: var(--lino-claro); }
+
+/* Buscador: populares y preguntas sugeridas */
+.sug-titulo { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--madera); padding: 10px 10px 6px; }
+.sug-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 8px 8px; }
+.sug-chips button { min-height: 42px; padding: 0 16px; border-radius: 999px; background: var(--lino); font-size: 14px; transition: background .25s; }
+.sug-chips button:hover { background: var(--eucalipto); }
+.sug-ia + .sug-ia { margin-top: 6px; }
+
+/* Filtros con cantidad, pegados arriba al recorrer el catálogo */
+.filtros { position: sticky; top: calc(var(--header-h) - 1px); z-index: 20; background: linear-gradient(var(--lino-claro) 80%, rgba(246, 242, 234, 0)); padding-top: 10px; }
+.filtro i { font-style: normal; font-size: 11px; opacity: .6; margin-left: 4px; }
+.filtro.activo i { opacity: .8; }
+
+/* Tarjetas */
+.prod-nfotos { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 4px; background: rgba(46, 58, 42, .72); color: var(--lino-claro); font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 20px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.prod-nfotos svg { width: 14px; height: 14px; }
+.prod-opciones { font-size: 11.5px; color: var(--madera); margin: -6px 0 12px; letter-spacing: .04em; }
+.prod-accion { flex: 1; min-width: 0; display: flex; }
+.prod-accion > * { flex: 1; }
+.btn-sumar.con-cant { background: var(--salvia-osc); }
+.burbuja { min-width: 22px; height: 22px; border-radius: 11px; background: var(--lino-claro); color: var(--bosque); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; padding: 0 6px; }
+.paso-cant { display: flex; align-items: center; justify-content: space-between; min-height: 50px; border-radius: 999px; background: var(--eucalipto); overflow: hidden; animation: msj .35s var(--ease); }
+.paso-cant button { width: 46px; height: 50px; font-size: 22px; color: var(--bosque); transition: background .2s; }
+.paso-cant button:active { background: rgba(63, 79, 58, .15); }
+.paso-cant span { font-size: 12px; text-align: center; line-height: 1.1; color: var(--bosque); }
+.paso-cant b { display: block; font-size: 17px; }
+.prod-foto { cursor: zoom-in; }
+.prod-nombre:hover { color: var(--salvia-osc); }
+
+/* Ficha: galería con flechas, miniaturas y ampliar */
+.ficha-galeria { padding: 10px 14px 0; }
+.ficha-marco { position: relative; border-radius: 26px; overflow: hidden; background: var(--eucalipto); }
+.ficha-fotos { margin: 0; border-radius: 0; }
+.ficha-foto { flex: none; width: 100%; display: block; padding: 0; cursor: zoom-in; scroll-snap-align: center; }
+.ficha-foto img { width: 100%; aspect-ratio: 4 / 4.2; object-fit: cover; display: block; }
+.ficha-flecha { position: absolute; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%; background: rgba(246, 242, 234, .9); color: var(--bosque); display: grid; place-items: center; box-shadow: var(--sombra); transition: opacity .3s, transform .3s var(--ease); }
+.ficha-flecha.prev { left: 10px; } .ficha-flecha.prev svg { transform: rotate(180deg); }
+.ficha-flecha.next { right: 10px; }
+.ficha-flecha:disabled { opacity: 0; pointer-events: none; }
+.ficha-flecha:active { transform: scale(.9); }
+.ficha-cuenta { position: absolute; left: 14px; bottom: 14px; background: rgba(46, 58, 42, .72); color: var(--lino-claro); font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 20px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.ficha-ampliar { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; border-radius: 50%; background: rgba(246, 242, 234, .9); color: var(--bosque); display: grid; place-items: center; box-shadow: var(--sombra); }
+.ficha-minis { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 2px 2px; }
+.ficha-minis::-webkit-scrollbar { display: none; }
+.ficha-minis button { flex: none; width: 64px; height: 64px; padding: 0; border-radius: 16px; overflow: hidden; opacity: .55; border: 2px solid transparent; transition: opacity .3s, border-color .3s, transform .3s var(--ease); }
+.ficha-minis button.on { opacity: 1; border-color: var(--bosque); }
+.ficha-minis button:active { transform: scale(.93); }
+.ficha-minis img { width: 100%; height: 100%; object-fit: cover; }
+.ficha-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ficha-compartir { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--eucalipto); font-size: 13px; font-weight: 500; transition: background .25s; }
+.ficha-compartir:hover { background: var(--lino); }
+.ficha-compartir svg { width: 16px; height: 16px; }
+.ficha-ya { display: inline-block; background: var(--eucalipto); color: var(--bosque); font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 999px; margin-bottom: 12px; }
+.ficha-consultar { margin-top: 10px; }
+.ficha-puntos { display: none; }
+@media (max-width: 959px) {
+  /* Botón de sumar siempre a mano en el celular */
+  .ficha-cant { position: sticky; bottom: 0; z-index: 3; background: var(--lino-claro); margin: 0 -22px; padding: 12px 22px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 24px rgba(63, 79, 58, .08); }
+}
+
+/* Visor de fotos */
+.visor { position: fixed; inset: 0; z-index: 160; display: flex; flex-direction: column; background: rgba(20, 26, 19, calc(.96 * var(--fondo, 1))); color: var(--lino-claro); opacity: 0; transition: opacity .35s; touch-action: none; user-select: none; -webkit-user-select: none; }
+.visor.visible { opacity: 1; }
+.visor-cab { display: flex; align-items: center; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 10px 6px 20px; }
+.visor-titulo { flex: 1; min-width: 0; font-family: var(--f-titulo); font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.visor-cuenta { font-size: 13px; font-weight: 600; opacity: .8; }
+.visor-btn { color: var(--lino-claro); }
+.visor-btn:hover { background: rgba(255, 255, 255, .1); }
+.visor-escenario { position: relative; flex: 1; overflow: hidden; cursor: grab; }
+.visor.con-zoom .visor-escenario { cursor: move; }
+.visor-pista { display: flex; height: 100%; will-change: transform; }
+.visor-slide { flex: none; width: 100%; height: 100%; padding: 8px; overflow: hidden; }
+.visor-slide img { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: center; will-change: transform; -webkit-user-drag: none; }
+.visor-flecha { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; background: rgba(246, 242, 234, .14); color: var(--lino-claro); display: none; place-items: center; transition: background .25s, opacity .25s; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.visor-flecha:hover { background: rgba(246, 242, 234, .26); }
+.visor-flecha.prev { left: 16px; } .visor-flecha.prev svg { transform: rotate(180deg); }
+.visor-flecha.next { right: 16px; }
+.visor-flecha:disabled { opacity: 0; pointer-events: none; }
+.visor.una .visor-flecha, .visor.una .visor-miniaturas { display: none; }
+.visor-ayuda { text-align: center; font-size: 12px; opacity: .65; padding: 4px; transition: opacity .6s; }
+.visor-ayuda.oculta { opacity: 0; }
+.visor-miniaturas { display: flex; justify-content: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 14px max(14px, env(safe-area-inset-bottom)); }
+.visor-miniaturas::-webkit-scrollbar { display: none; }
+.visor-miniaturas button { flex: none; width: 58px; height: 58px; padding: 0; border-radius: 14px; overflow: hidden; opacity: .45; border: 2px solid transparent; transition: opacity .3s, border-color .3s; }
+.visor-miniaturas button.on { opacity: 1; border-color: var(--lino-claro); }
+.visor-miniaturas img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+@media (min-width: 960px) { .visor-flecha { display: grid; } }
+
+/* Fotos clicables en rituales, comunidad y galería */
+button.ritual-foto, button.comunidad-foto, .galeria-item { display: block; padding: 0; cursor: zoom-in; }
+button.ritual-foto img, button.comunidad-foto img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Panel del pedido */
+.pedido-resumen { font-size: 12.5px; color: var(--madera); margin-top: 2px; }
+.pasos-pedido { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 14px; }
+.pasos-pedido li { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 500; color: #98A08F; padding: 8px 4px; border-radius: 12px; background: var(--lino); transition: background .3s, color .3s; }
+.pasos-pedido li b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: rgba(138, 155, 126, .25); }
+.pasos-pedido li.on { color: var(--bosque); background: var(--eucalipto); }
+.pasos-pedido li.on b { background: var(--bosque); color: var(--lino-claro); }
+.item-foto { display: block; padding: 0; border-radius: 35px 35px 12px 12px; overflow: hidden; }
+.pedido-form .interruptor { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 12px; background: #fff; border: 1.5px solid var(--eucalipto); border-radius: 18px; padding: 12px 14px; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.interruptor input { position: absolute; opacity: 0; pointer-events: none; }
+.interruptor-pista { width: 52px; height: 30px; border-radius: 15px; background: var(--eucalipto); position: relative; transition: background .3s; }
+.interruptor-pista::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); transition: transform .35s var(--ease); }
+.interruptor input:checked + .interruptor-pista { background: var(--bosque); }
+.interruptor input:checked + .interruptor-pista::after { transform: translateX(22px); }
+.interruptor input:focus-visible + .interruptor-pista { outline: 2.5px solid var(--salvia); outline-offset: 2px; }
+.interruptor-txt { font-size: 15px; font-weight: 500; color: var(--bosque); display: grid; }
+.interruptor-txt small { font-size: 12px; font-weight: 400; color: var(--madera); }
+.regalo-msj { animation: bajar .35s var(--ease); }
+.pedido-enviar { position: sticky; bottom: calc(-1 * max(20px, env(safe-area-inset-bottom))); padding: 10px 0 max(14px, env(safe-area-inset-bottom)); background: linear-gradient(rgba(246, 242, 234, 0), var(--lino-claro) 30%); z-index: 2; }
+
+/* Barra de pedido en el celular */
+.barra-pedido {
+  position: fixed; z-index: 79; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 16px 0 8px; border-radius: 27px;
+  background: var(--bosque); color: var(--lino-claro); box-shadow: var(--sombra-fuerte); font-size: 14px; font-weight: 500;
+  animation: barraEntra .5s var(--ease); max-width: calc(100vw - 168px); transition: opacity .3s;
+}
+@keyframes barraEntra { from { transform: translate(-50%, 90px); } }
+.barra-pedido-fotos { display: flex; }
+.barra-pedido-fotos img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--bosque); }
+.barra-pedido-fotos img + img { margin-left: -14px; }
+.barra-pedido-txt { white-space: nowrap; }
+.barra-pedido svg { width: 18px; height: 18px; }
+body.panel-abierto .barra-pedido, body.bloqueado .barra-pedido { opacity: 0; pointer-events: none; }
+@media (min-width: 960px) { .barra-pedido { display: none; } }
+
+/* Aviso con botón */
+.aviso { display: flex; align-items: center; gap: 14px; pointer-events: none !important; }
+.aviso button { pointer-events: auto; }
+.aviso button { min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--eucalipto); color: var(--bosque); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.aviso span { min-width: 0; }
+body.con-pedido .aviso { bottom: calc(92px + env(safe-area-inset-bottom)); }
+/* En el celular el aviso va arriba, debajo del encabezado, para no tapar botones */
+@media (max-width: 959px) {
+  .aviso, body.con-pedido .aviso {
+    top: calc(var(--header-h) + 10px); bottom: auto; left: 12px; right: 12px; max-width: none;
+    transform: translateY(-16px); justify-content: space-between; text-align: left; border-radius: 20px; padding: 12px 12px 12px 18px;
+  }
+  .aviso.visible { transform: none; }
+}
+
+/* Volver arriba */
+.arriba {
+  position: fixed; z-index: 78; right: max(22px, env(safe-area-inset-right)); bottom: calc(92px + env(safe-area-inset-bottom));
+  width: 48px; height: 48px; border-radius: 50%; background: var(--lino-claro); color: var(--bosque);
+  border: 1.5px solid var(--eucalipto); box-shadow: var(--sombra); display: grid; place-items: center;
+  opacity: 0; transform: translateY(16px) scale(.8); transition: opacity .35s, transform .35s var(--ease);
+}
+.arriba.visible { opacity: 1; transform: none; }
+.arriba:active { transform: scale(.9); }
+.arriba svg { width: 22px; height: 22px; }
+
+/* Con el visor o una ficha abiertos, los botones flotantes se esconden */
+body.visor-abierto .flotante-wp, body.visor-abierto .flotante-ia, body.visor-abierto .arriba,
+body.bloqueado:not(.panel-abierto) .flotante-wp, body.bloqueado:not(.panel-abierto) .flotante-ia, body.bloqueado .arriba { opacity: 0; pointer-events: none; }
+.paso-cant span { white-space: nowrap; font-size: 11px; }
+
+/* Asistente: atajos fijos y reiniciar */
+.ia-atajos { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; border-top: 1px solid var(--eucalipto); }
+.ia-atajos::-webkit-scrollbar { display: none; }
+.ia-atajos button { flex: none; min-height: 38px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1.5px solid var(--eucalipto); font-size: 13px; font-weight: 500; transition: background .25s; }
+.ia-atajos button:hover { background: var(--lino); }
+.ia-form { border-top: 0; }
+.ia-reiniciar svg { width: 22px; height: 22px; }
+.ia-prod button:disabled { background: var(--salvia); }
+
+/* Pequeños detalles */
+.cat-card .arco { transition: transform .6s var(--ease), box-shadow .6s var(--ease); }
+.cat-card:hover .arco { transform: translateY(-6px); box-shadow: var(--sombra-fuerte); }
+.regalo { transition: transform .5s var(--ease), background .5s; }
+.regalo:hover { transform: translateY(-6px); background: rgba(246, 242, 234, .1); }
+::selection { background: var(--eucalipto); color: var(--bosque); }

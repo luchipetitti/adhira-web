@@ -5,8 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ADHIRA · Sahumerios y Aromas</title>
   <meta name="description" content="Sahumerios, cascadas de humo, lámparas de sal, figuras con intención y aromas para tu casa. Hacé tu pedido online.">
-  <meta name="theme-color" content="#3F4F3A">
+  <meta name="theme-color" content="#F6F2EA">
   <link rel="icon" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <!-- Vista previa al compartir el link (WhatsApp, Instagram, Facebook) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Adhira · Sahumerios & Aromas">
+  <meta property="og:title" content="Adhira · Sahumerios & Aromas">
+  <meta property="og:description" content="Sahumerios, cascadas de humo, lámparas de sal y figuras con intención. Armá tu pedido y te lo preparamos.">
+  <meta property="og:image" content="https://luchipetitti.github.io/adhira-web/img/compartir.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://luchipetitti.github.io/adhira-web/">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -141,16 +152,23 @@
         </ul>
       </div>
 
-      <div class="hero-visual" aria-hidden="true">
-        <div class="humo">
-          <svg viewBox="-30 -170 60 175"><path d="M0 0 C -14 -22, 16 -36, 3 -60 S -12 -98, 10 -122 S 20 -150, 6 -166"/></svg>
-          <svg viewBox="-30 -170 60 175"><path d="M0 0 C 14 -22, -16 -36, -3 -60 S 12 -98, -10 -122 S -20 -150, -6 -166"/></svg>
-          <svg viewBox="-30 -170 60 175"><path d="M0 0 C -10 -30, 18 -44, 2 -70 S -16 -110, 8 -140 S 14 -158, 4 -168"/></svg>
+      <!-- Rueda de productos: gira sola, se puede arrastrar; el de adelante abre su ficha -->
+      <div class="hero-visual">
+        <div class="rueda" id="rueda" role="region" aria-roledescription="carrusel" aria-label="Productos destacados">
+          <div class="rueda-piso" aria-hidden="true"></div>
+          <div class="rueda-orbita" aria-hidden="true"></div>
+          <div id="ruedaItems"></div>
+          <div class="rueda-info" id="ruedaInfo" aria-live="polite">
+            <span class="rueda-cat" id="ruedaCat"></span>
+            <span class="rueda-nombre" id="ruedaNombre"></span>
+            <div class="rueda-controles">
+              <button class="rueda-flecha prev" id="ruedaPrev" aria-label="Producto anterior"><svg><use href="#i-flecha"/></svg></button>
+              <button class="btn btn-oscuro rueda-ver" id="ruedaVer">Ver producto</button>
+              <button class="rueda-flecha next" id="ruedaNext" aria-label="Producto siguiente"><svg><use href="#i-flecha"/></svg></button>
+            </div>
+          </div>
         </div>
-        <div class="hero-arco arco a1" data-parallax="0.06" data-humo="3"><img src="img/ADHIRA_0029.jpg" alt=""></div>
-        <div class="hero-arco arco a2" data-parallax="-0.04" data-humo="1"><img src="img/ADHIRA_0045.jpg" alt=""></div>
-        <div class="hero-arco arco a3" data-parallax="0.09" data-humo="1"><img src="img/ADHIRA_0040.jpg" alt=""></div>
-        <svg class="hero-loto flota"><use href="#hoja"/></svg>
+        <svg class="hero-loto flota" aria-hidden="true"><use href="#hoja"/></svg>
       </div>
     </section>
 
@@ -248,7 +266,7 @@
     <!-- ============ COMUNIDAD ============ -->
     <section class="seccion" id="comunidad">
       <div class="comunidad revelar">
-        <div class="arco comunidad-foto" data-humo="2"><img src="img/ADHIRA_0073.jpg" alt="Lámpara de cerámica calada encendida" loading="lazy"></div>
+        <button class="arco comunidad-foto" data-humo="2" data-visor="ADHIRA_0073.jpg,ADHIRA_0072.jpg,ADHIRA_0055.jpg" data-visor-titulo="Lámpara cilindro calado" aria-label="Ampliar foto"><img src="img/m/ADHIRA_0073.webp" alt="Lámpara de cerámica calada encendida" loading="lazy"></button>
         <div>
           <span class="chip">Desafío</span>
           <h2 class="titulo">#MiRitual<em>Adhira</em></h2>
@@ -283,9 +301,17 @@
   <!-- ============ PANEL DEL PEDIDO (deslizante) ============ -->
   <aside class="lateral lateral-der" id="panelPedido" aria-label="Mi pedido" aria-hidden="true">
     <div class="lateral-cab">
-      <h3 class="titulo panel-titulo">Mi <em>pedido</em></h3>
+      <div>
+        <h3 class="titulo panel-titulo">Mi <em>pedido</em></h3>
+        <p class="pedido-resumen" id="pedidoResumen"></p>
+      </div>
       <button class="btn-icono" data-cerrar aria-label="Cerrar pedido"><svg><use href="#i-x"/></svg></button>
     </div>
+    <ol class="pasos-pedido" aria-label="Cómo pedir">
+      <li class="on"><b>1</b> Elegí</li>
+      <li class="on"><b>2</b> Completá</li>
+      <li><b>3</b> Envialo</li>
+    </ol>
     <div class="pedido-lista" id="pedidoLista"></div>
     <div class="pedido-vacio" id="pedidoVacio">
       <svg><use href="#i-bolsa"/></svg>
@@ -304,9 +330,17 @@
         <legend>Medio de pago</legend>
         <!-- opciones cargadas desde CONFIG.pagos en script.js -->
       </fieldset>
-      <label>Nota (opcional)<textarea name="nota" rows="2" placeholder="Es para regalo, tamaño, color…"></textarea></label>
+      <label class="interruptor">
+        <input type="checkbox" name="regalo" id="esRegalo">
+        <span class="interruptor-pista" aria-hidden="true"></span>
+        <span class="interruptor-txt">🎁 Es para regalo <small>Lo envolvemos y sumamos una tarjeta</small></span>
+      </label>
+      <label class="regalo-msj" id="regaloMsj" hidden>Mensaje para la tarjeta<textarea name="tarjeta" rows="2" maxlength="160" placeholder="Ej: ¡Feliz Navidad, ma! Que este año traiga calma."></textarea></label>
+      <label>Nota (opcional)<textarea name="nota" rows="2" placeholder="Tamaño, color, horario de entrega…"></textarea></label>
       <p class="pedido-aviso">Te confirmamos precio, stock y costo de envío por WhatsApp.</p>
-      <button class="btn btn-wp btn-ancho btn-grande" type="submit"><svg><use href="#i-wp"/></svg> Enviar pedido por WhatsApp</button>
+      <div class="pedido-enviar">
+        <button class="btn btn-wp btn-ancho btn-grande" type="submit"><svg><use href="#i-wp"/></svg> Enviar pedido por WhatsApp</button>
+      </div>
       <button class="btn-texto" type="button" id="vaciarPedido">Vaciar pedido</button>
     </form>
   </aside>
@@ -325,9 +359,18 @@
     <div class="ia-cab">
       <span class="ia-avatar"><svg><use href="#hoja"/></svg></span>
       <div><b>Asistente ADHIRA</b><small><i class="punto"></i> Te ayudo a elegir</small></div>
+      <button class="btn-icono ia-reiniciar" id="iaReiniciar" aria-label="Empezar de nuevo" title="Empezar de nuevo"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></button>
       <button class="btn-icono" data-cerrar aria-label="Cerrar asistente"><svg><use href="#i-x"/></svg></button>
     </div>
     <div class="ia-mensajes" id="iaMensajes" aria-live="polite"></div>
+    <div class="ia-atajos" id="iaAtajos">
+      <button data-atajo="Quiero un regalo">🎁 Regalos</button>
+      <button data-atajo="cómo se usa la cascada">🌫️ Cascadas</button>
+      <button data-atajo="algo para dormir">🌙 Dormir</button>
+      <button data-atajo="perfumar la casa">🌿 Perfumar</button>
+      <button data-atajo="hacen envíos?">📦 Envíos</button>
+      <button data-atajo="medios de pago">💳 Pagos</button>
+    </div>
     <form class="ia-form" id="iaForm" autocomplete="off">
       <input id="iaInput" placeholder="Escribí tu pregunta…" aria-label="Tu pregunta">
       <button class="btn-enviar" aria-label="Enviar"><svg><use href="#i-flecha"/></svg></button>
@@ -340,7 +383,33 @@
   </a>
   <button class="flotante-ia" data-abrir-ia aria-label="Abrir asistente con IA"><svg><use href="#i-ia"/></svg></button>
 
-  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+  <!-- Volver arriba -->
+  <button class="arriba" id="arriba" aria-label="Volver arriba" hidden><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+
+  <!-- Barra de pedido (celular, aparece cuando hay productos) -->
+  <button class="barra-pedido" id="barraPedido" hidden>
+    <span class="barra-pedido-fotos" id="barraFotos"></span>
+    <span class="barra-pedido-txt">Mi pedido · <b id="barraCant">0</b></span>
+    <svg><use href="#i-flecha"/></svg>
+  </button>
+
+  <!-- ============ VISOR DE FOTOS (pantalla completa) ============ -->
+  <div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Fotos" hidden>
+    <div class="visor-cab">
+      <span class="visor-titulo" id="visorTitulo"></span>
+      <span class="visor-cuenta" id="visorCuenta"></span>
+      <button class="btn-icono visor-btn" id="visorCerrar" aria-label="Cerrar fotos"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="visor-escenario" id="visorEscenario">
+      <div class="visor-pista" id="visorPista"></div>
+      <button class="visor-flecha prev" id="visorPrev" aria-label="Foto anterior"><svg><use href="#i-flecha"/></svg></button>
+      <button class="visor-flecha next" id="visorNext" aria-label="Foto siguiente"><svg><use href="#i-flecha"/></svg></button>
+    </div>
+    <p class="visor-ayuda" id="visorAyuda">Deslizá para cambiar · Doble toque para acercar</p>
+    <div class="visor-miniaturas" id="visorMinis"></div>
+  </div>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"><span id="avisoTxt"></span><button id="avisoAccion" hidden>Ver pedido</button></div>
 
   <script src="script.js"></script>
 </body>
