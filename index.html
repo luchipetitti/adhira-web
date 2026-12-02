@@ -300,6 +300,10 @@
         <label class="opcion"><input type="radio" name="entrega" value="Envío a domicilio" checked><span>Envío</span></label>
         <label class="opcion"><input type="radio" name="entrega" value="Retiro" ><span>Retiro</span></label>
       </fieldset>
+      <fieldset class="entrega pagos" id="pagos">
+        <legend>Medio de pago</legend>
+        <!-- opciones cargadas desde CONFIG.pagos en script.js -->
+      </fieldset>
       <label>Nota (opcional)<textarea name="nota" rows="2" placeholder="Es para regalo, tamaño, color…"></textarea></label>
       <p class="pedido-aviso">Te confirmamos precio, stock y costo de envío por WhatsApp.</p>
       <button class="btn btn-wp btn-ancho btn-grande" type="submit"><svg><use href="#i-wp"/></svg> Enviar pedido por WhatsApp</button>

@@ -29,6 +29,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+@supports (overflow-x: clip) { html, body { overflow-x: clip; } }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 10px); -webkit-text-size-adjust: 100%; }
 body {
   font-family: var(--f-texto);
@@ -267,7 +269,7 @@ svg { width: 22px; height: 22px; flex: none; }
 }
 
 /* ---------- Cinta ---------- */
-.cinta { background: var(--bosque); color: var(--lino); overflow: hidden; padding: 16px 0; transform: rotate(-1.2deg); margin: 10px -10px; }
+.cinta { background: var(--bosque); color: var(--lino); overflow: hidden; padding: 16px 0; transform: rotate(-1.2deg) scaleX(1.04); margin: 10px 0; }
 .cinta-pista { display: flex; align-items: center; gap: 28px; width: max-content; animation: cinta 38s linear infinite; }
 .cinta span { font-family: var(--f-titulo); font-size: clamp(22px, 3vw, 32px); white-space: nowrap; letter-spacing: .06em; }
 .cinta i { width: 8px; height: 8px; border-radius: 50%; background: var(--rosa); }
@@ -496,7 +498,8 @@ svg { width: 22px; height: 22px; flex: none; }
 .modal-caja.arrastrando { transition: none; }
 .modal-asa { display: block; width: 46px; height: 5px; border-radius: 3px; background: var(--eucalipto); margin: 10px auto 0; }
 .modal-cerrar { position: absolute; top: 14px; right: 14px; z-index: 5; background: rgba(246, 242, 234, .9); }
-.modal-cuerpo { display: grid; }
+.modal-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); }
+.modal-cuerpo > * { min-width: 0; }
 .ficha-fotos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; margin: 10px 14px 0; border-radius: 26px; }
 .ficha-fotos::-webkit-scrollbar { display: none; }
 .ficha-fotos img { flex: none; width: 100%; aspect-ratio: 4 / 4.2; object-fit: cover; scroll-snap-align: center; }
@@ -628,7 +631,7 @@ body.panel-abierto .flotante-wp, body.panel-abierto .flotante-ia { opacity: 0; p
   .modal-caja { width: min(1040px, 100%); border-radius: 32px; transform: translateY(40px) scale(.97); opacity: 0; transition: transform .5s var(--ease), opacity .4s; }
   .modal.visible .modal-caja { opacity: 1; }
   .modal-asa { display: none; }
-  .modal-cuerpo { grid-template-columns: 1fr 1fr; }
+  .modal-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ficha-fotos { margin: 18px 0 18px 18px; }
   .ficha-fotos img { aspect-ratio: 4 / 5; }
   .ficha-info { padding: 40px 34px; }

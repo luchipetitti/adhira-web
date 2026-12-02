@@ -8,6 +8,8 @@ const CONFIG = {
   // Si queda vacío, WhatsApp abre y deja elegir a quién mandar el mensaje.
   whatsapp: '',
   instagram: 'adhirasahumerios',
+  // Medios de pago que aceptan: se muestran en el pedido, en las preguntas frecuentes y en el asistente
+  pagos: ['Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta'],
   img: 'img/',
 };
 
@@ -185,7 +187,7 @@ const LUNA = [
 const FAQ = [
   ['¿Cómo hago un pedido?', 'Sumá los productos a “Mi pedido”, completá tu nombre y tocá “Enviar pedido por WhatsApp”. Te respondemos con precio, stock y costo de envío.'],
   ['¿Hacen envíos?', 'Sí. Al mandarnos el pedido elegí “Envío” y contanos tu localidad: te pasamos el costo y los tiempos.'],
-  ['¿Qué medios de pago aceptan?', 'Te los confirmamos por WhatsApp junto con tu pedido.'],
+  ['¿Qué medios de pago aceptan?', () => `Aceptamos ${listaPagos()}. Elegí el que prefieras al mandar tu pedido.`],
   ['¿Venden por mayor?', 'Escribinos por WhatsApp contándonos qué necesitás y te pasamos las condiciones.'],
   ['¿Cómo uso una cascada de humo?', 'Con conos de reflujo: encendé la punta, apagá la llama, colocalo sobre el orificio y el humo cae por la figura. Mirá el ritual paso a paso más arriba.'],
   ['¿Puedo armar un regalo?', '¡Claro! Contanos para quién es en la nota del pedido o preguntale a la IA y te ayudamos a elegir.'],
@@ -368,7 +370,20 @@ function renderGaleria() {
 }
 
 function renderFaq() {
-  $('#faq').innerHTML = FAQ.map(([q, a]) => `<details class="revelar"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+  $('#faq').innerHTML = FAQ.map(([q, a]) => `<details class="revelar"><summary>${esc(q)}</summary><p>${esc(typeof a === 'function' ? a() : a)}</p></details>`).join('');
+}
+
+// "Efectivo, Transferencia, Mercado Pago y Tarjeta"
+function listaPagos() {
+  const p = CONFIG.pagos;
+  return p.length > 1 ? p.slice(0, -1).join(', ') + ' y ' + p[p.length - 1] : (p[0] || '');
+}
+
+function renderPagos() {
+  const caja = $('#pagos');
+  if (!CONFIG.pagos.length) { caja.hidden = true; return; }
+  caja.insertAdjacentHTML('beforeend', CONFIG.pagos.map((p, i) =>
+    `<label class="opcion"><input type="radio" name="pago" value="${esc(p)}"${i ? '' : ' checked'}><span>${esc(p)}</span></label>`).join(''));
 }
 
 /* =========================================================
@@ -698,12 +713,13 @@ $('#pedidoForm').addEventListener('submit', e => {
     ...lineas,
     '',
     `Nombre: ${d.get('nombre')}`,
-    d.get('zona') ? `Localidad: ${d.get('zona')}` : '',
+    d.get('zona') ? `Localidad: ${d.get('zona')}` : null,
     `Entrega: ${d.get('entrega')}`,
-    d.get('nota') ? `Nota: ${d.get('nota')}` : '',
+    d.get('pago') ? `Pago: ${d.get('pago')}` : null,
+    d.get('nota') ? `Nota: ${d.get('nota')}` : null,
     '',
     '¿Me confirman precio y disponibilidad? ¡Gracias!',
-  ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  ].filter(l => l !== null).join('\n');
   window.open(linkWp(msj), '_blank', 'noopener');
   aviso('Abrimos WhatsApp con tu pedido');
 });
@@ -757,7 +773,7 @@ const INTENCIONES = [
   { claves: ['cuanto sale el envio', 'costo de envio', 'cuanto cuesta el envio', 'envio', 'envios', 'mandan', 'llega', 'delivery', 'retiro', 'retirar', 'direccion', 'donde estan', 'horario'], r: () => ({
       txt: 'Hacemos envíos 📦. Al mandar tu pedido elegí “Envío” o “Retiro” y contanos tu localidad: te confirmamos costo y tiempos por WhatsApp.', chips: ['Ver mi pedido', 'Escribir por WhatsApp'] }) },
   { claves: ['pago', 'pagar', 'tarjeta', 'transferencia', 'efectivo', 'mercado pago', 'cuotas'], r: () => ({
-      txt: 'Los medios de pago te los confirmamos por WhatsApp junto con tu pedido.', chips: ['Escribir por WhatsApp'] }) },
+      txt: `Aceptamos <b>${esc(listaPagos())}</b> 💳. Elegí el que prefieras al mandar tu pedido.`, chips: ['Ver mi pedido'] }) },
   { claves: ['mayor', 'mayorista', 'revender', 'reventa', 'por cantidad'], r: () => ({
       txt: '¿Querés revender? Escribinos por WhatsApp contando qué necesitás y te pasamos las condiciones.', chips: ['Escribir por WhatsApp'] }) },
   { claves: ['cuidar', 'limpiar la lampara', 'humedad', 'se moja', 'transpira'], r: () => ({
@@ -1144,6 +1160,7 @@ renderRituales();
 renderLuna();
 renderGaleria();
 renderFaq();
+renderPagos();
 renderPedido();
 iniciarCarruseles();
 iniciarMovimiento();
