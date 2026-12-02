@@ -1071,7 +1071,7 @@ const Humo = (() => {
     h.className = 'humito';
     const alto = az(140, 230) * fuerte;
     const dur = az(5, 8.5);
-    h.style.cssText = `left:${x}px;top:${y - alto}px;--h:${alto}px;--w:${alto * .26}px;--dur:${dur}s;--dx:${az(-30, 30)}px;--sube:${az(50, 120)}px;--rot:${az(-10, 10)}deg;--op:${az(.45, .85)};--grosor:${az(1.4, 2.4)};--blur:${az(0, 1.2)}px;--color:${claro ? 'rgba(232, 238, 226, .75)' : 'var(--salvia)'}`;
+    h.style.cssText = `left:${x}px;top:${y - alto}px;--h:${alto}px;--w:${alto * .26}px;--dur:${dur}s;--dx:${az(-30, 30)}px;--sube:${az(50, 120)}px;--rot:${az(-10, 10)}deg;--op:${az(.6, .95)};--grosor:${az(2, 3.2)};--blur:${az(0, 1.2)}px;--color:${claro ? 'rgba(232, 238, 226, .75)' : 'var(--salvia)'}`;
     h.innerHTML = `<svg viewBox="-30 -170 60 175" preserveAspectRatio="none"><path d="${trazo()}"/><path d="${trazo()}" style="animation-delay:.4s"/></svg>`;
     capa.appendChild(h);
     setTimeout(() => { h.remove(); activos--; }, dur * 1000 + 600);
@@ -1098,7 +1098,7 @@ const Humo = (() => {
     visibles.forEach(el => {
       if (!el.isConnected) return visibles.delete(el);
       const intensidad = Number(el.dataset.humo) || 1;
-      if (Math.random() < .12 * intensidad) desde(el);
+      if (Math.random() < .16 * intensidad) desde(el);
     });
   }, 700);
 
